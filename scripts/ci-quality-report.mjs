@@ -2,6 +2,9 @@ import {readFile,writeFile,mkdir,appendFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const dir=process.env.CI_RESULTS_DIR??'ci-results',out='artifacts/quality';await mkdir(out,{recursive:true});
 const median=a=>{assert.ok(a.length>0&&a.every(Number.isFinite));const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)];};
+const expectedInventory=process.env.CI_EXPECTED_INVENTORY;assert.match(expectedInventory??'',/^[a-f0-9]{64}$/,'missing producer inventory identity');
+const expectedResults=[...['local','limited'].flatMap(n=>['control','release','rollback'].map(v=>'startup-'+n+'-'+v)),...['390-source','390-meshopt','1280-meshopt'].map(v=>'visual-'+v),'reading','browser-firefox','browser-webkit'];
+for(const label of expectedResults){const stamp=JSON.parse(await readFile(dir+'/ci-result-'+label+'/build-provenance.json','utf8'));assert.equal(stamp.inventorySha256,expectedInventory,label+' tested a different build');assert.equal(stamp.commit,process.env.GITHUB_SHA,label+' tested another commit');assert.equal(stamp.run,process.env.GITHUB_RUN_ID,label+' belongs to another run');}
 const rows=[],warnings=[];
 for(const network of ['local','limited'])for(const variant of ['control','release','rollback']){
  const samples=JSON.parse(await readFile(dir+'/ci-result-startup-'+network+'-'+variant+'/summary.json','utf8'));assert.equal(samples.length,3);assert.equal(new Set(samples.map(s=>s.repeat)).size,3);
