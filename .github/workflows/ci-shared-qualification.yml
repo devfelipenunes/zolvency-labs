@@ -20,11 +20,26 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.npm
+          key: npm-producer-${{ runner.os }}-node22-${{ hashFiles('package*.json','scripts/r135-quantum-variants.mjs') }}
       - name: Resolve dependencies once (share exact generated lock)
-        run: npm install --package-lock --no-audit --no-fund
+        run: |
+          if test -f package-lock.json; then npm ci --no-audit --no-fund; else npm install --package-lock --no-audit --no-fund; fi
       - run: npm test
       - run: npm run facility:stage
-      - run: node scripts/r135-quantum-variants.mjs && node scripts/r149-verify-derived.mjs
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: public/models/derived/
+          key: derived-${{ runner.os }}-node22-${{ hashFiles('assets/*lock.json','scripts/r135-quantum-variants.mjs','scripts/r149-verify-derived.mjs','public/models/facility/quantum-computer.glb') }}
+      - name: Verify cached assets or regenerate
+        run: |
+          if ! node scripts/r149-verify-derived.mjs; then
+            rm -rf public/models/derived
+            node scripts/r135-quantum-variants.mjs
+            node scripts/r149-verify-derived.mjs
+          fi
       - run: npm run pacing:prepare && npm run type:prepare
       - name: Compile one distribution
         run: npm exec -- vite build
@@ -80,7 +95,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        width: ['390','1280']
+        include:
+          - {width: '390', pilot: source}
+          - {width: '390', pilot: meshopt}
+          - {width: '1280', pilot: meshopt}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -99,12 +117,12 @@ jobs:
         env:
           HYBRID_LIVE: '1'
           HYBRID_LIVE_WIDTH: ${{ matrix.width }}
-          HYBRID_PILOT: meshopt
+          HYBRID_PILOT: ${{ matrix.pilot }}
           HYBRID_VISUAL_VARIANT: candidate
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: ci-result-visual-${{ matrix.width }}
+          name: ci-result-visual-${{ matrix.width }}-${{ matrix.pilot }}
           retention-days: 14
           path: artifacts/hybrid/
   reading:
@@ -134,18 +152,53 @@ jobs:
           name: ci-result-reading
           retention-days: 14
           path: artifacts/hybrid/
+  compatibility:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ci-distribution
+          path: .
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: node scripts/ci-browser-compatibility.mjs
+        env:
+          CI_BROWSER: ${{ matrix.engine }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ci-result-browser-${{ matrix.engine }}
+          retention-days: 14
+          path: artifacts/browser-compatibility/
   qualification:
     if: always()
-    needs: [build, startup, visual, reading]
+    needs: [build, startup, visual, reading, compatibility]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - name: Require all qualification jobs
         env:
           BUILD: ${{ needs.build.result }}
           STARTUP: ${{ needs.startup.result }}
           VISUAL: ${{ needs.visual.result }}
           READING: ${{ needs.reading.result }}
+          COMPATIBILITY: ${{ needs.compatibility.result }}
         run: |
           {
             echo '## Shared distribution qualification'
@@ -158,4 +211,19 @@ jobs:
             echo ''
             echo 'No deployment is performed by this workflow.'
           } >> "$GITHUB_STEP_SUMMARY"
-          test "$BUILD" = success && test "$STARTUP" = success && test "$VISUAL" = success && test "$READING" = success
+          test "$BUILD" = success && test "$STARTUP" = success && test "$VISUAL" = success && test "$READING" = success && test "$COMPATIBILITY" = success
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: ci-result-*
+          path: ci-results
+      - run: node scripts/ci-quality-report.mjs
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/visual-diff"
+          "$RUNNER_TEMP/visual-diff/bin/pip" install --disable-pip-version-check Pillow==11.3.0
+          "$RUNNER_TEMP/visual-diff/bin/python" scripts/ci-visual-diff.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ci-quality-dashboard
+          path: artifacts/quality/
+          retention-days: 14
