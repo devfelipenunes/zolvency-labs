@@ -1,6 +1,6 @@
 {
   "framework": "vite",
-  "buildCommand": "npm run build",
+  "buildCommand": "npm run facility:stage && node scripts/r135-quantum-variants.mjs && node scripts/r149-verify-derived.mjs && npm run build && node scripts/r186-preview-package.mjs",
   "installCommand": "npm install",
   "outputDirectory": "dist",
   "git": {
