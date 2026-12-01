@@ -1,0 +1,13 @@
+import {readFile,readdir,writeFile,mkdir,appendFile} from 'node:fs/promises';
+import {gzipSync} from 'node:zlib';
+import assert from 'node:assert/strict';
+const root='dist',html=await readFile(root+'/index.html','utf8'),paths=(await readdir(root+'/assets')).filter(n=>/\.(js|css)$/.test(n));
+const rows=await Promise.all(paths.map(async file=>{const bytes=await readFile(root+'/assets/'+file);return {file,bytes:bytes.length,gzipBytes:gzipSync(bytes,{level:9}).length,entry:html.includes('/assets/'+file)};}));
+const sum=(filter,key)=>rows.filter(filter).reduce((n,r)=>n+r[key],0);
+const metrics={entryJs:sum(r=>r.entry&&r.file.endsWith('.js'),'bytes'),entryJsGzip:sum(r=>r.entry&&r.file.endsWith('.js'),'gzipBytes'),entryCss:sum(r=>r.entry&&r.file.endsWith('.css'),'bytes'),totalJs:sum(r=>r.file.endsWith('.js'),'bytes'),totalJsGzip:sum(r=>r.file.endsWith('.js'),'gzipBytes')};
+assert.ok(metrics.entryJs>0&&metrics.entryCss>0,'entry references required');
+const limits={entryJs:310000,entryJsGzip:100000,entryCss:80000,totalJs:2500000,totalJsGzip:900000};
+const checks=Object.entries(limits).map(([name,limit])=>({name,bytes:metrics[name],limit,passed:metrics[name]<=limit}));
+await mkdir('artifacts/bundle-budget',{recursive:true});await writeFile('artifacts/bundle-budget/report.json',JSON.stringify({metrics,limits,checks,rows,limitation:'HTML-linked entry chunks, not observed network transfer; gzip estimate at level 9, not actual CDN compression.'},null,2));
+const md=['## Bundle budgets','| Metric | Bytes | Limit | Status |','| --- | ---: | ---: | --- |',...checks.map(r=>'| '+r.name+' | '+r.bytes+' | '+r.limit+' | '+(r.passed?'PASS':'FAIL')+' |')].join('\n')+'\n';
+if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,md);assert.ok(checks.every(c=>c.passed),'bundle size regression');console.log('CI_BUNDLE_BUDGET',JSON.stringify({metrics,limits}));
