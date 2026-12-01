@@ -1,0 +1,92 @@
+name: R181-R186 preview release qualification
+on:
+  pull_request:
+    branches: [preview/r175-r180-portrait-staged]
+    paths: ['src/**','scripts/r184-*','scripts/r186-*','tests/r181-release-candidate.test.js','scripts/r142-visual-qualification.mjs','.github/workflows/r181-r186-release.yml']
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        pilot: [meshopt, finale]
+        width: ['390','1280']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run facility:stage
+      - run: node scripts/r135-quantum-variants.mjs && node scripts/r149-verify-derived.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/r142-visual-qualification.mjs
+        env:
+          HYBRID_LIVE: '1'
+          HYBRID_LIVE_WIDTH: ${{ matrix.width }}
+          HYBRID_PILOT: ${{ matrix.pilot }}
+          HYBRID_VISUAL_VARIANT: candidate
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r182-${{ matrix.width }}-${{ matrix.pilot }}
+          path: artifacts/hybrid/
+  timing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        network: [local, limited]
+        variant: [control, staged, adaptive]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run facility:stage
+      - run: node scripts/r135-quantum-variants.mjs && node scripts/r149-verify-derived.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/r184-adaptive-timing.mjs
+        env:
+          QUICK_NETWORK: ${{ matrix.network }}
+          QUICK_VARIANT: ${{ matrix.variant }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r184-${{ matrix.network }}-${{ matrix.variant }}
+          path: artifacts/adaptive-timing/
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run facility:stage
+      - run: node scripts/r135-quantum-variants.mjs && node scripts/r149-verify-derived.mjs
+      - run: npm run build
+      - run: node scripts/r186-preview-package.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r186-preview-package
+          path: |
+            dist/
+            artifacts/release-preview/
