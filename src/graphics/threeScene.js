@@ -1,6 +1,7 @@
 import {warmOpeningShaders,originTitleHandoff,originTitleAlpha,readableRasterRatio} from '../experience/thresholdContinuity.js';
 import {takeOpeningPrefetch} from '../experience/openingPrefetch.js';
 import {assetConcurrency} from './assetConcurrency.js';
+import {originPreflightEnabled,originDependenciesReady,stageTextureInventory} from './originPreflight.js';
 import {pilotEnabled,derivedQuantumVariant,derivedQuantumPath,stageDependencies,stageAssetReadiness} from './qualificationPilots.js';
 import {sharedCorridorEnabled,createSharedCorridorBytes,warmYieldMs} from './criticalPathPilot.js';
 import {presencePixelRatio} from './scenePresence.js';
@@ -177,6 +178,22 @@ export async function createThreeScene(host,onLost){
   const status=(phase,done,total)=>{host.dataset.loadingPhase=phase;host.dataset.loadingDone=String(done);host.dataset.loadingTotal=String(total);report({phase,done,total});};
   try{
    status('assets',roots.size,facility.length);pump();
+   if(originPreflightEnabled(location.search,mobile)&&extended&&useEditorialCut&&!useWallCut){
+    const earlyStart=performance.now(),ids=stageDeps.origin;
+    while(!originDependenciesReady(ids,roots)){check();if(failures.length)throw Error('Required facility assets failed: '+failures.join(', '));await tick();}
+    const assetMs=Math.round(performance.now()-earlyStart);
+    await Promise.all([environmentReady,document.fonts?.ready]);check();
+    while(narrativeText&&!narrativeText.ready()){check();await tick();}
+    const localTextures=stageTextureInventory(ids,roots);
+    for(let i=0;i<localTextures.length;i++){check();renderer.initTexture(localTextures[i]);if(i%4===3)await tick();}
+    const textureMs=Math.round(performance.now()-earlyStart);
+    resize();applySet(0);const p=directedCut(0,mobile,null,rail).pose;camera.position.set(...p.position);camera.lookAt(...p.target);camera.fov=p.fov;camera.updateProjectionMatrix();applyMotion(0,0);scene.updateMatrixWorld(true);
+    await renderer.compileAsync(scene,camera);check();const compileMs=Math.round(performance.now()-earlyStart);
+    drawNow(0,0);const ctx=renderer.getContext(),sync=ctx.fenceSync?.(ctx.SYNC_GPU_COMMANDS_COMPLETE,0);
+    if(sync){try{ctx.flush();for(;;){check();const state=ctx.clientWaitSync(sync,0,0);if(state===ctx.ALREADY_SIGNALED||state===ctx.CONDITION_SATISFIED)break;if(state===ctx.WAIT_FAILED)throw Error('Origin GPU fence failed');await tick();}}finally{ctx.deleteSync(sync);}}
+    host.dataset.originPreflight=JSON.stringify({assetMs,textureMs,compileMs,elapsedMs:Math.round(performance.now()-earlyStart),sinceEngineMs:Math.round(performance.now()-startTime),textures:localTextures.length,fenced:!!sync,assetsAtFence:roots.size,total:facility.length,narrativeReady:host.dataset.narrativeReady==='true'});
+    // Do not release the canvas or alter full-facility admission yet.
+   }
    while(roots.size!==facility.length){check();if(failures.length)throw Error('Required facility assets failed: '+failures.join(', '));await tick();status('assets',roots.size,facility.length);}
    mark('assetsWait',start);const environmentStart=performance.now();status('environment',0,1);await Promise.all([environmentReady,document.fonts?.ready]);check();
    while(narrativeText&&!narrativeText.ready()){check();await tick();}
