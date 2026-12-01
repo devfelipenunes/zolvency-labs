@@ -203,3 +203,14 @@
 .hybrid-page[data-entrance="cinema"][data-entry-seam="candidate"] .hybrid-portal[data-live="true"] .hybrid-portal-heading{transform:translateY(calc(-24px * var(--entry-reveal,0))) scale(calc(1 + .035 * var(--entry-reveal,0)))}
 .hybrid-page[data-entrance="cinema"][data-entry-seam="candidate"] .hybrid-portal[data-live="true"] .hybrid-portal-copy{transform:translateY(calc(12px * var(--entry-reveal,0)))}
 @media(prefers-reduced-motion:reduce){.hybrid-page[data-entrance="cinema"][data-entry-seam="candidate"] .hybrid-portal[data-live="true"] :is(.hybrid-portal-heading,.hybrid-portal-copy){transform:none!important}}
+
+/* Full entry experiment: a lightweight branded gate, not a second renderer. */
+.full-entry-gate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:#090e0c;color:#e7eee8;padding:max(28px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));box-sizing:border-box}
+.full-entry-inner{width:min(100%,540px);display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+.full-entry-inner img{width:min(220px,80%);height:auto;margin-bottom:18px}
+.full-entry-inner h2{font-size:clamp(34px,7vw,66px);line-height:1.04;letter-spacing:-.04em;margin:0}
+.full-entry-inner p{margin:0;color:#b2c5b9}
+.full-entry-inner progress{width:100%;height:4px;accent-color:#9ccbb0}
+.full-entry-count{font:12px/1.4 ui-monospace,monospace;color:#a5c8b1}
+.full-entry-inner button{border:1px solid #789a82;background:transparent;color:#e7eee8;min-height:44px;padding:10px 16px;font:inherit;cursor:pointer}
+.full-entry-inner button:focus-visible{outline:2px solid #c0e8ce;outline-offset:3px}
