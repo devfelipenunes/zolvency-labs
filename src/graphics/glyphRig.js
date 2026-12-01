@@ -13,13 +13,13 @@ import {bakeGlyphContact,sampleGlyphContact} from './r67/glyph-contact.js';
 import {createPalette,glyphMatrix,attachPalette} from './r67/gpu-benchmark.js';
 // One dynamic geometry per role; each glyph has a contiguous vertex range.
 // No draw call per letter. Immutable rest positions; only animate active card.
-export function createGlyphRig({font,lines,size,x,y,step,depth,bevel,color,role,finish='control',curved=false,gpu=false,contact=false,directedBody=false,ribbon=false,sculpted=false,cinematic=false,presence=false}){
+export function createGlyphRig({font,lines,size,x,y,step,depth,bevel,color,role,finish='control',curved=false,gpu=false,contact=false,directedBody=false,ribbon=false,sculpted=false,cinematic=false,presence=false,geometryFactory=(char,options)=>new TextGeometry(char,options)}){
  const gs=[],glyphs=[];let cursor=0;
  const advance=c=>(font.data.glyphs[c]?.ha??font.data.glyphs['?']?.ha??600)/font.data.resolution*size;
  for(const [lineIndex,line] of lines.entries()){
   let pen=x,prev='';for(const char of line){pen+=(font.data.kerning?.[prev+char]??0)/font.data.resolution*size;prev=char;
    if(char===' '){pen+=advance(char);continue;}
-   const g=new TextGeometry(char,{font,size,depth:size*depth,curveSegments:presence&&role==='headline'?4:2,bevelEnabled:bevel>0,bevelThickness:size*bevel,bevelSize:size*bevel,bevelSegments:1});
+   const g=geometryFactory(char,{font,size,depth:size*depth,curveSegments:presence&&role==='headline'?4:2,bevelEnabled:bevel>0,bevelThickness:size*bevel,bevelSize:size*bevel,bevelSegments:1});
    if(!g.attributes.position.count){g.dispose();pen+=advance(char);continue;}
    g.translate(pen,y-lineIndex*step-size*.72,0);g.computeBoundingBox();const center=g.boundingBox.getCenter(new THREE.Vector3());
    glyphs.push({char,start:cursor,count:g.attributes.position.count,center,bounds:g.boundingBox.clone(),line:lineIndex,width:g.boundingBox.max.x-g.boundingBox.min.x});cursor+=g.attributes.position.count;gs.push(g);pen+=advance(char);
