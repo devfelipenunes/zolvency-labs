@@ -41,6 +41,8 @@ jobs:
   build:
     needs: plan
     if: needs.plan.outputs.tier == 'full'
+    outputs:
+      inventory: ${{ steps.stamp.outputs.inventory }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -73,7 +75,10 @@ jobs:
       - name: Compile one distribution
         run: npm exec -- vite build
       - run: node scripts/r186-preview-package.mjs
-      - run: node scripts/ci-stamp-package.mjs && node scripts/ci-verify-package.mjs
+      - id: stamp
+        run: |
+          node scripts/ci-stamp-package.mjs && node scripts/ci-verify-package.mjs
+          node --input-type=module -e 'import fs from "node:fs";const b=JSON.parse(fs.readFileSync("ci-input/build.json","utf8"));fs.appendFileSync(process.env.GITHUB_OUTPUT,"inventory="+b.inventorySha256+"\n");'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ci-distribution
@@ -113,6 +118,7 @@ jobs:
         env:
           QUICK_NETWORK: ${{ matrix.network }}
           QUICK_VARIANT: ${{ matrix.variant }}
+      - run: cp ci-input/build.json artifacts/release-candidate/build-provenance.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -152,6 +158,7 @@ jobs:
           HYBRID_LIVE_WIDTH: ${{ matrix.width }}
           HYBRID_PILOT: ${{ matrix.pilot }}
           HYBRID_VISUAL_VARIANT: candidate
+      - run: cp ci-input/build.json artifacts/hybrid/build-provenance.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -181,6 +188,7 @@ jobs:
       - run: node scripts/r142-visual-qualification.mjs
         env:
           HYBRID_LIVE: '0'
+      - run: cp ci-input/build.json artifacts/hybrid/build-provenance.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -214,6 +222,7 @@ jobs:
       - run: node scripts/ci-browser-compatibility.mjs
         env:
           CI_BROWSER: ${{ matrix.engine }}
+      - run: cp ci-input/build.json artifacts/browser-compatibility/build-provenance.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -267,6 +276,8 @@ jobs:
           pattern: ci-result-*
           path: ci-results
       - if: needs.plan.outputs.tier == 'full'
+        env:
+          CI_EXPECTED_INVENTORY: ${{ needs.build.outputs.inventory }}
         run: node scripts/ci-quality-report.mjs
       - if: needs.plan.outputs.tier == 'full'
         run: node scripts/ci-history-comparison.mjs
