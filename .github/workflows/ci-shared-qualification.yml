@@ -120,7 +120,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
+      - run: git diff --exit-code -- package-lock.json && node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: node scripts/r191-release-probe.mjs
         env:
@@ -158,7 +158,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
+      - run: git diff --exit-code -- package-lock.json && node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: node scripts/r142-visual-qualification.mjs
         env:
@@ -191,7 +191,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
+      - run: git diff --exit-code -- package-lock.json && node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: node scripts/r142-visual-qualification.mjs
         env:
@@ -225,7 +225,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
+      - run: git diff --exit-code -- package-lock.json && node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: node scripts/ci-browser-compatibility.mjs
         env:
@@ -275,7 +275,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
+      - run: git diff --exit-code -- package-lock.json && node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: node scripts/ci-webgl-recovery.mjs
       - run: cp ci-input/build.json artifacts/webgl-recovery/build-provenance.json
@@ -324,6 +324,9 @@ jobs:
             printf '| Desktop and mobile | %s |\n' "$VISUAL"
             printf '| Reading / reduced motion | %s |\n' "$READING"
             echo ''
+            printf '| Browser compatibility | %s |\n' "$COMPATIBILITY"
+            printf '| Production dependency audit | %s |\n' "$AUDIT"
+            printf '| Graphics recovery | %s |\n' "$RECOVERY"
             echo 'No deployment is performed by this workflow.'
           } >> "$GITHUB_STEP_SUMMARY"
           test "$BUILD" = success && test "$STARTUP" = success && test "$VISUAL" = success && test "$READING" = success && test "$COMPATIBILITY" = success && test "$AUDIT" = success && test "$RECOVERY" = success
