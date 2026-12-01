@@ -1,0 +1,38 @@
+name: R187-R192 selected preview qualification
+on:
+  pull_request:
+    branches: [preview/r181-r186-release-audit]
+    paths: ['src/**','scripts/r191-*','tests/r181-release-candidate.test.js','vercel.json','.github/workflows/r187-r192-release.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        network: [local, limited]
+        variant: [control, release, rollback]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: node -e "const {execSync}=require('node:child_process');execSync(require('./vercel.json').buildCommand,{stdio:'inherit'})"
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/r191-release-probe.mjs
+        env:
+          QUICK_NETWORK: ${{ matrix.network }}
+          QUICK_VARIANT: ${{ matrix.variant }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r191-${{ matrix.network }}-${{ matrix.variant }}
+          path: |
+            artifacts/release-candidate/
+            artifacts/release-preview/
