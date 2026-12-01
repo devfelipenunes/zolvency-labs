@@ -19,6 +19,7 @@ import {layoutCandidates,directedBodyPhase} from './directedTypeLayout.js';
 import {cameraRibbonTravel} from './orderedRibbon.js';
 import {sculptedPose,cinematicPose} from './sculptedFlow.js';
 import {stageHandoff,stageOffset} from './stageHandoff.js';
+import {hybridPortraitFrame,hybridPortraitType} from './hybridPortraitType.js';
 import {sceneMotion,readingFrame,convergenceReadingFrame,convergenceContrastEnabled,sceneHandoff,readingTilt,readingFitScale} from './scenePresence.js';
 import {createContinuousTitle,transitionWindows} from './continuousTitle.js';
 
@@ -27,7 +28,7 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 // One merged mesh per role keeps draw calls low. The editorial rig follows the shot,
 // with controlled perspective, depth and rotation; it is not a physical wall sign.
 export function createSpatialNarrativeText(scene,onReady,{rail=null,world=false,art=false,composition='default',brandOnly=false,reusePlacement=false,flow3d=false,livingType=false,glyphType=false,architectureType=false,selectedType=false,curvedType=false,spaceFont=false,gpuType=false,contactType=false,worldAll=false,continuousType=false,continuousAll=false,corridorType=false,auditCorridor=false,clearanceType=false,bridgeGpu=false,cinematicType=false,waveType=false,directedLayout=false,ribbonType=false,visibleRibbon=false,sculptedType=false,cinematicFlow=false,stageFlow=false,presenceType=false,typeFinish='mineral',holdPose=null}={}){
- const finaleContrast=presenceType&&typeof location!=='undefined'&&convergenceContrastEnabled(location.search),frameFor=finaleContrast?convergenceReadingFrame:readingFrame;
+ const finaleContrast=presenceType&&typeof location!=='undefined'&&convergenceContrastEnabled(location.search),baseFrame=finaleContrast?convergenceReadingFrame:readingFrame,frameFor=presenceType&&typeof location!=='undefined'&&hybridPortraitType(location.search)?(index,aspect,x,y)=>hybridPortraitFrame(baseFrame,index,aspect,x,y):baseFrame;
  let font=null,titleFont=null,bodyFont=null,logo=null,disposed=false,aspect=0,active=null,layoutMobile=null,builds=0,placementResets=0;const entries=new Map(),ray=new THREE.Raycaster();let continuous=[];
  if(!brandOnly)loadOpeningFont(import.meta.env.BASE_URL+'models/fonts/helvetiker_regular.typeface.json').then(f=>{if(!disposed){font=f;onReady();}}).catch(()=>{});
  if(spaceFont)for(const weight of [400,600])loadOpeningFont(import.meta.env.BASE_URL+'models/fonts/space-grotesk-'+weight+'.typeface.json').then(f=>{if(!disposed){if(weight===600)titleFont=f;else bodyFont=f;onReady();}}).catch(()=>{if(!disposed){if(weight===600)titleFont=font;else bodyFont=font;onReady();}});
