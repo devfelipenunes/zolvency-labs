@@ -1,0 +1,9 @@
+// Repack the already-compressed reactor without decoding/requantizing geometry.
+import {readFile,writeFile,mkdir} from 'node:fs/promises';import {createHash} from 'node:crypto';import assert from 'node:assert/strict';
+const root='public/models/facility',out='artifacts/resource-efficiency',derived='public/models/derived';await mkdir(out,{recursive:true});await mkdir(derived,{recursive:true});
+const source=await readFile(root+'/reactor-room.glb');assert.equal(source.readUInt32LE(0),0x46546c67);assert.equal(source.readUInt32LE(4),2);const n=source.readUInt32LE(12),json=JSON.parse(source.subarray(20,20+n).toString('utf8').trim());const bin=source.subarray(20+n);assert.equal(bin.readUInt32LE(4),0x004e4942);
+// This reversible lossless transformation removes JSON indentation only.
+const compact=Buffer.from(JSON.stringify(json)),pad=(4-compact.length%4)%4,head=Buffer.alloc(20);head.writeUInt32LE(0x46546c67,0);head.writeUInt32LE(2,4);head.writeUInt32LE(20+compact.length+pad+bin.length,8);head.writeUInt32LE(compact.length+pad,12);head.writeUInt32LE(0x4e4f534a,16);
+const candidate=Buffer.concat([head,compact,Buffer.alloc(pad,32),bin]);assert.deepEqual(JSON.parse(candidate.subarray(20,20+compact.length+pad).toString().trim()),json);assert.ok(candidate.subarray(20+compact.length+pad).equals(bin));const hash=b=>createHash('sha256').update(b).digest('hex');const report={sourceBytes:source.length,candidateBytes:candidate.length,sourceSha:hash(source),candidateSha:hash(candidate),binaryUnchanged:true,extensions:json.extensionsUsed};await writeFile(out+'/reactor-lossless.json',JSON.stringify(report,null,2));console.log('REACTOR_LOSSLESS',JSON.stringify(report));
+// Only publish an experimental derived file if smaller. Original never overwritten.
+if(candidate.length<source.length)await writeFile(derived+'/reactor-'+report.candidateSha+'.glb',candidate);
