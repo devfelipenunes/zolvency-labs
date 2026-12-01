@@ -216,7 +216,15 @@ export async function createThreeScene(host,onLost){
      stagePreflightBusy=false;earlySecurityActive=!!sync&&host.dataset.narrativeReady==='true'&&roots.size<facility.length;if(earlySecurityActive)report({phase:'origin-interactive',done:1,total:1});
     }
    }
-   while(roots.size!==facility.length){check();if(failures.length)throw Error('Required facility assets failed: '+failures.join(', '));await tick();status('assets',roots.size,facility.length);}
+   let reactorPrepared=false;
+   while(roots.size!==facility.length){check();if(failures.length)throw Error('Required facility assets failed: '+failures.join(', '));
+    if(stagedPilot&&pilotEnabled(location.search,'quantum-prepare')&&!reactorPrepared&&roots.has('reactor-room')){
+     reactorPrepared=true;const startReactor=performance.now(),localTextures=pendingTextureUploads(stageTextureInventory(['reactor-room'],roots),uploadedVersions);
+     for(let i=0;i<localTextures.length;i++){check();renderer.initTexture(localTextures[i]);uploadedVersions.set(localTextures[i],localTextures[i].version);if(i%4===3)await tick();}
+     host.dataset.reactorTexturePreflight=JSON.stringify({textures:localTextures.length,elapsedMs:Math.round(performance.now()-startReactor),assets:roots.size,total:facility.length});
+    }
+    await tick();status('assets',roots.size,facility.length);
+   }
    closeEarlyOrigin();mark('assetsWait',start);const environmentStart=performance.now();status('environment',0,1);await Promise.all([environmentReady,document.fonts?.ready]);check();
    while(narrativeText&&!narrativeText.ready()){check();await tick();}
     if(flow3d){narrativeText?.prebuild(mobile);host.dataset.flowTypePrepared=String(narrativeText?.stats().entries??0);check();}
