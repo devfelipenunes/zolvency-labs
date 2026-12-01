@@ -1,5 +1,6 @@
 import {windows,clamp} from './facilityCamera.js';
-import prepared from './generatedPacing.json' with {type:'json'};
+import prepared from './generatedPacingCompact.json' with {type:'json'};
+import {decodePacingChapter} from './pacingCodec.js';
 import {reviewPose} from './visualReview.js';
 import {stabilizedPose} from './editorialCamera.js';
 import {directedCut} from './cinematicCut.js';
@@ -48,4 +49,4 @@ export function pacedStoryProgress(scroll,starts,max,pacing){
 }
 
 const pacingCache=new Map();
-export function getPacing(mobile=false,edition='control',railMode='control'){railMode=mobile?'control':railMode;edition=editorialEditions.includes(edition)?edition:'control';const key=(mobile?'mobile':'desktop')+':'+edition+':'+railMode;if(!pacingCache.has(key)){const table=prepared[railMode==='composed'?'composedDesktop':mobile?'mobile':'desktop'],base=Array.isArray(table)&&table.length===windows.length-1?table:createPacing({mobile,...(railMode==='composed'?{poseFor:p=>directedCut(p,false,null,(q,m)=>composedPose(q,m,(x,n)=>stabilizedPose(x,n,(a,b)=>reviewPose(a,b,true,'aisle','opposite',true,'brand-hero'))))}:{})}).chapters;pacingCache.set(key,pacingFromChapters(redistributeReading(base,edition)));}return pacingCache.get(key);}
+export function getPacing(mobile=false,edition='control',railMode='control'){railMode=mobile?'control':railMode;edition=editorialEditions.includes(edition)?edition:'control';const key=(mobile?'mobile':'desktop')+':'+edition+':'+railMode;if(!pacingCache.has(key)){const table=prepared[railMode==='composed'?'composedDesktop':mobile?'mobile':'desktop'],base=Array.isArray(table)&&table.length===windows.length-1?table.map(decodePacingChapter):createPacing({mobile,...(railMode==='composed'?{poseFor:p=>directedCut(p,false,null,(q,m)=>composedPose(q,m,(x,n)=>stabilizedPose(x,n,(a,b)=>reviewPose(a,b,true,'aisle','opposite',true,'brand-hero'))))}:{})}).chapters;pacingCache.set(key,pacingFromChapters(redistributeReading(base,edition)));}return pacingCache.get(key);}
