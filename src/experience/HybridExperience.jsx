@@ -1,4 +1,4 @@
-import {entryFlowEnabled,createEntryBounds,writeChanged} from './entryFlow.js';
+import {entryFlowEnabled,entrySeamEnabled,createEntryBounds,writeChanged} from './entryFlow.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {useScrollStory} from '../useScrollStory.js';
 import {selectedCopy} from '../graphics/livingCopy.js';
@@ -55,7 +55,7 @@ export default function HybridExperience({Stage,SoundControl,DeviceCapture,mobil
  useEffect(()=>{if(!enabled){setLoading(null);setLate(false);}},[enabled]);
  useEffect(()=>{if(!threshold&&progress<=.02&&late)setLate(false);},[progress,late,threshold]);
  useEffect(()=>{if(!threshold||!late)return;let frame=0,snapped=false;const retry=()=>{frame=0;const top=story.current?.getBoundingClientRect().top;if(!Number.isFinite(top)||top<innerHeight*.25)return;if(!seam){setLate(false);return;}const stage=facility.current?.querySelector('#stage');if(entrance&&!snapped&&stage&&controller.current){snapped=true;controller.current({progress:latestProgress.current,reduced:false},true);}if(presentationReady({rendered:Number(stage?.dataset.progress),target:latestProgress.current,narrativeReady:stage?.dataset.narrativeReady==='true',submitted:Number(stage?.dataset.renderCount)>0})){setLate(false);return;}frame=requestAnimationFrame(retry);};const schedule=()=>{if(!frame)frame=requestAnimationFrame(retry);};addEventListener('scroll',schedule,{passive:true});schedule();return()=>{cancelAnimationFrame(frame);removeEventListener('scroll',schedule);};},[threshold,late,seam,entrance,latestProgress]);
- return <div className="hybrid-page" data-hybrid="true" data-spatial-entry={spatialEntry} data-threshold={threshold?'choreographed':'control'} data-seam={seam?'stable':'control'} data-entrance={entrance?'cinema':'control'}>
+ return <div className="hybrid-page" data-hybrid="true" data-entry-seam={entrance&&entrySeamEnabled(location.search)?"candidate":"control"} data-spatial-entry={spatialEntry} data-threshold={threshold?'choreographed':'control'} data-seam={seam?'stable':'control'} data-entrance={entrance?'cinema':'control'}>
   <a className="hybrid-skip" href="#research">Skip immersive experience</a>
   <header className="hybrid-editorial hybrid-hero" id="top">
    <nav aria-label="Main navigation" className="hybrid-nav"><a href="#top" aria-label="Zolvency Labs home"><img src={import.meta.env.BASE_URL+'brand/zolvency.svg'} alt="Zolvency Labs" width="1707" height="210"/></a><div><a href="#gateway">Experience</a><a href="#research">Research</a><a href="#work">Our work</a></div></nav>
