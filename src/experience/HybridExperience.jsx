@@ -1,3 +1,4 @@
+import {entryFlowEnabled,createEntryBounds,writeChanged} from './entryFlow.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {useScrollStory} from '../useScrollStory.js';
 import {selectedCopy} from '../graphics/livingCopy.js';
@@ -11,7 +12,26 @@ import {seamlessThreshold,preparationPercent,presentationReady,cinematicEntrance
 import './hybrid.css';
 function useFacilityWindow(portal,story,facility,research,spatialEntry,earlyPrepare,threshold,entrance){
  const [state,setState]=useState({near:false,visible:false});
- useEffect(()=>{let frame=0;const measure=()=>{frame=0;const p=portal.current?.getBoundingClientRect(),s=story.current?.getBoundingClientRect(),r=research.current?.getBoundingClientRect();if(!p||!s||!r)return;const h=cinematicHandoff(scrollY,p.top+scrollY,s.top+scrollY,s.bottom+scrollY,innerHeight,r.top+scrollY,spatialEntry,earlyPrepare,threshold,entrance);portal.current.style.setProperty('--entry-cover',String(h.cover));portal.current.style.setProperty('--entry-copy',String(h.copy));portal.current.style.setProperty('--entry-progress',String(h.entry));portal.current.dataset.copyVisible=String(h.copy>.02);portal.current.dataset.entryStart=String(h.entry<=.005);portal.current.style.setProperty('--threshold-rail',String(h.entry));portal.current.style.setProperty('--entry-light',String(h.light));facility.current?.style.setProperty('--exit-cover',String(h.exit));if(facility.current)facility.current.dataset.entryProgress=String(h.entry);const next={near:h.near,visible:h.inside};setState(old=>old.near===next.near&&old.visible===next.visible?old:next);};const schedule=()=>{if(!frame)frame=requestAnimationFrame(measure);};addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);const ro=new ResizeObserver(schedule);ro.observe(portal.current);ro.observe(story.current);ro.observe(research.current);ro.observe(portal.current.parentElement);schedule();return()=>{cancelAnimationFrame(frame);ro.disconnect();removeEventListener('scroll',schedule);removeEventListener('resize',schedule);};},[portal,story,facility,research,spatialEntry,earlyPrepare,threshold,entrance]);
+ useEffect(()=>{
+  let frame=0,closed=false,measures=0,writes=0,frames=0;
+  const cached=entryFlowEnabled(location.search),trace=new URLSearchParams(location.search).get('entry-study')==='1';
+  const pNode=portal.current,sNode=story.current,rNode=research.current,fNode=facility.current;
+  const readBounds=()=>{const p=pNode?.getBoundingClientRect(),s=sNode?.getBoundingClientRect(),r=rNode?.getBoundingClientRect();if(!p||!s||!r)return null;const y=scrollY;measures++;return [p.top+y,s.top+y,s.bottom+y,innerHeight,r.top+y];};
+  const bounds=createEntryBounds(readBounds),previous=new Map(),facilityPrevious=new Map();
+  const set=(node,m,key,value)=>{if(!node)return;if(cached){if(writeChanged(node.style,m,key,value))writes++;}else{node.style.setProperty(key,String(value));writes++;}};
+  const attr=(node,key,value)=>{if(!node)return;const v=String(value);if(!cached||node.dataset[key]!==v){node.dataset[key]=v;writes++;}};
+  const measure=()=>{frame=0;if(closed)return;const b=cached?bounds.get():readBounds();if(!b)return;frames++;const h=cinematicHandoff(scrollY,...b,spatialEntry,earlyPrepare,threshold,entrance);
+   set(pNode,previous,'--entry-cover',h.cover);set(pNode,previous,'--entry-copy',h.copy);set(pNode,previous,'--entry-progress',h.entry);attr(pNode,'copyVisible',h.copy>.02);attr(pNode,'entryStart',h.entry<=.005);set(pNode,previous,'--threshold-rail',h.entry);set(pNode,previous,'--entry-light',h.light);set(fNode,facilityPrevious,'--exit-cover',h.exit);attr(fNode,'entryProgress',h.entry);
+   const next={near:h.near,visible:h.inside};setState(old=>old.near===next.near&&old.visible===next.visible?old:next);
+   if(trace){pNode.dataset.entryMetrics=JSON.stringify({cached,frames,measures,writes});}
+  };
+  const schedule=()=>{if(!closed&&!frame)frame=requestAnimationFrame(measure);};
+  const invalidate=()=>{bounds.invalidate();schedule();};
+  addEventListener('scroll',schedule,{passive:true});addEventListener('resize',invalidate,{passive:true});const ro=new ResizeObserver(invalidate);for(const node of [pNode,sNode,rNode,pNode?.parentElement])if(node)ro.observe(node);
+  // Image/font loading and visual viewport changes can move document bounds without scroll.
+  if(cached){document.addEventListener('load',invalidate,true);document.fonts?.ready.then(()=>{if(!closed)invalidate();});window.visualViewport?.addEventListener('resize',invalidate,{passive:true});}
+  schedule();return()=>{closed=true;cancelAnimationFrame(frame);ro.disconnect();removeEventListener('scroll',schedule);removeEventListener('resize',invalidate);if(cached){document.removeEventListener('load',invalidate,true);window.visualViewport?.removeEventListener('resize',invalidate);}};
+ },[portal,story,facility,research,spatialEntry,earlyPrepare,threshold,entrance]);
  return state;
 }
 export default function HybridExperience({Stage,SoundControl,DeviceCapture,mobileMotion}){
