@@ -1,0 +1,161 @@
+name: Shared build and qualification
+on:
+  pull_request:
+    branches: [main, 'preview/**', 'ci/**']
+    paths: ['src/**','public/**','assets/**','scripts/**','tests/**','package*.json','vite.config.*','.github/workflows/ci-shared-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Resolve dependencies once (share exact generated lock)
+        run: npm install --package-lock --no-audit --no-fund
+      - run: npm test
+      - run: npm run facility:stage
+      - run: node scripts/r135-quantum-variants.mjs && node scripts/r149-verify-derived.mjs
+      - run: npm run pacing:prepare && npm run type:prepare
+      - name: Compile one distribution
+        run: npm exec -- vite build
+      - run: node scripts/r186-preview-package.mjs
+      - run: node scripts/ci-stamp-package.mjs && node scripts/ci-verify-package.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ci-distribution
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            dist/
+            package-lock.json
+            ci-input/
+            artifacts/release-preview/
+  startup:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        network: [local, limited]
+        variant: [control, release, rollback]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ci-distribution
+          path: .
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/r191-release-probe.mjs
+        env:
+          QUICK_NETWORK: ${{ matrix.network }}
+          QUICK_VARIANT: ${{ matrix.variant }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ci-result-startup-${{ matrix.network }}-${{ matrix.variant }}
+          retention-days: 14
+          path: artifacts/release-candidate/
+  visual:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        width: ['390','1280']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ci-distribution
+          path: .
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/r142-visual-qualification.mjs
+        env:
+          HYBRID_LIVE: '1'
+          HYBRID_LIVE_WIDTH: ${{ matrix.width }}
+          HYBRID_PILOT: meshopt
+          HYBRID_VISUAL_VARIANT: candidate
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ci-result-visual-${{ matrix.width }}
+          retention-days: 14
+          path: artifacts/hybrid/
+  reading:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ci-distribution
+          path: .
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/r142-visual-qualification.mjs
+        env:
+          HYBRID_LIVE: '0'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ci-result-reading
+          retention-days: 14
+          path: artifacts/hybrid/
+  qualification:
+    if: always()
+    needs: [build, startup, visual, reading]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require all qualification jobs
+        env:
+          BUILD: ${{ needs.build.result }}
+          STARTUP: ${{ needs.startup.result }}
+          VISUAL: ${{ needs.visual.result }}
+          READING: ${{ needs.reading.result }}
+        run: |
+          {
+            echo '## Shared distribution qualification'
+            echo '| Gate | Result |'
+            echo '| --- | --- |'
+            printf '| Build and hashes | %s |\n' "$BUILD"
+            printf '| Startup and rollback | %s |\n' "$STARTUP"
+            printf '| Desktop and mobile | %s |\n' "$VISUAL"
+            printf '| Reading / reduced motion | %s |\n' "$READING"
+            echo ''
+            echo 'No deployment is performed by this workflow.'
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$BUILD" = success && test "$STARTUP" = success && test "$VISUAL" = success && test "$READING" = success
