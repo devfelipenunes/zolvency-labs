@@ -1,0 +1,14 @@
+# R237–R242 cinematic roadmap closeout
+
+Measured reference: R231 run 46576341160, jobs 142400028819/952/908/921, three trials per condition. Hero JS 88011 bytes, ready JS 580382 bytes (including 82231 bytes editorial pacing unnecessarily fetched on hybrid). Local source/release 4659.7/4385.1 ms; limited source/release 23781.3/20030.2 ms. Model transfer 3238623/2709001 bytes. Meshopt text prebuild medians 324.8 ms local and 187.8 ms limited. Prior R219 corrected build 293/293 tests and recovery passed. R207 full infrastructure 14/14 executed jobs passed. Full visual qualification of recent branches pending at inspection.
+
+- R237: explicit mobile entry-first shader-holds candidate retains all seven authored chapter holds, three set boundary samples, all draws and final GPU fence. Removes six compile-only samples from the 16-view plan, with control and global rollback unchanged. Program count evidence motivates experiment; no guarantee of equivalence until first encounters and screenshots qualify.
+- R238: scoped immutable TextGeometry templates keyed by font identity, character and exact geometry options; copy independent BufferGeometry attributes for each letter, translate/merge as before, dispose templates after synchronous prebuild. Tests cover identity, parameter isolation, mutable copies and lifetime. Cache is opt-in and mobile-only.
+- R239: dynamic runtimePacing import only for directed editorial route, which uses it for initial and resized travel drivers. All hybrid startup probes require no editorial pacing or mechanical diagnostic JS transfers. No change to native scroll mapping.
+- R240: six additional pilot benchmark jobs (shader, glyph, combined × local/limited, three repetitions each), plus existing release control. Matched mobile combined visual job exercises seven chapters, reading holds, native forward/reverse input, exit and cleanup. Same-build provenance required.
+- R241: capture entry poster observations and ready timing; retain existing entry/exit visual checks. No new transition art or unverified early-reveal policy. Faster preparation is the proposed improvement; continuity must be checked using screenshots.
+- R242: integrated comparison report, advisory latency warnings, matched seven-chapter pixel difference images, functional gates. Shared build remains single producer. Selected route remains Meshopt; shader/glyph flags are not enabled by default. No further roadmap expansion until qualification and visual review. No Vercel calls, no deployment, no main merge. Physical device and actual hosted preview remain external release gates.
+
+Pilot URL: /?hybrid=1&release-preview=candidate&shader-holds=candidate&glyph-cache=candidate
+Reference: /?hybrid=1&release-preview=candidate
+Rollback: /?hybrid=1&release-preview=candidate&hybrid-perf=control

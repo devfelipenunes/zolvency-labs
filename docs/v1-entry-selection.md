@@ -1,0 +1,11 @@
+# V1 entry selection — measured closeout
+
+Run 46580569186 (#274): 300/300 unit tests and five bundle budgets passed. All 24 entry startup samples succeeded, with 13 positions swept per sample. Local/limited median milliseconds: reference 4276.4/19225.9; flow 3836.4/19281.6; network 4221.3/19941.9; combined 6069.8/18897.4. Same model/JS transfers across pilots (2709001/500898 B). Flow and combined: 0 layout reads and 64 style/attribute writes versus 12/108 reference in all three trials for each condition. Network and combined reused opening transfer 3/3 per network, but startup gains inconsistent. Select layout cache, not speculative network overlap; isolated flow local median -10.3%, limited +0.29%. This is software Chromium evidence, not device FPS.
+
+Run 46579768551 (#273): all four V1 visual jobs at 320/390/430/1280 passed (28 reading holds, 56 role checks); aggregate still pending at initial inspection. Seam fixture evidence from prior round: immediate -19.2px title jump and 2.8% scale increase eliminated; settled transforms unchanged.
+
+Selected explicit V1 route: /?hybrid=1&release-preview=candidate&v1-preview=candidate. The V1 flag now enables cached entry flow and readiness-synchronized transforms in addition to art pilots, while maintaining original full GPU readiness. No network intent preload, shader hold or glyph-cache selection. Explicit control params and global rollback retained. Integrated V1 is not yet fully qualified.
+
+Qualification matrix consolidated: no repeat of six shader/glyph or four unselected entry experiment jobs, and no repeat combined visual. Prior run evidence and historical code retained. Keep normal startup/control/rollback, two selected V1 cold-start jobs (local/limited), seven visual jobs, recovery, reading, Firefox/WebKit, audit, editorial, and final gate. Add real mid-entry readiness trace and before/after screenshots within existing editorial job. Candidate/reference comparison includes optical art as well as entry optimizations, so not a clean attribution of additional changes to layout alone.
+
+No Vercel or main changes, no deployment. Remaining: CI, human visual review, physical devices, hosted preview, explicit authorization. No further scope expansion unless a reproducible blocker appears.

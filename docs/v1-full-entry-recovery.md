@@ -1,0 +1,10 @@
+# Full entry — repeat evidence, recovery and residency inventory
+
+## Confirmed evidence
+PR #281 run 46631090049 full_entry job 142586080864 completed successfully. Inline existing SVG decodes on the opening screen. Cold unlock local/limited 7820/21496 ms; resume 40/39 ms; zero idle frames over 1500 ms; one resident stage; no duplicate portal requests. First/repeat visit comparison (native browser HTTP cache enabled): local 7638/6365 ms, limited 21512/7198 ms. Both 2624197 → 4500 B across 15 model-related resource entries; zero-transfer counter remained 0, consistent with HTTP revalidation rather than zero-byte memory-cache hits. No claim of exact cache status per request without HTTP status evidence. One pair per network; Vite preview, not Vercel or physical device. The 35-second timeout and retry were not yet exercised in that run.
+
+## Recovery candidate
+Distinguish actual preparation failure and elapsed deadline. Allow explicit reload retry and reading-mode fallback, preserve strict readiness and modal keyboard focus cycle. New browser tests abort hangar requests then retry successfully, hold a transfer beyond the actual 35-second deadline, assert stage disposal and reading admission. Existing reduced-motion and research deep-link checks remain. Instrument estimated model resource inventory at unlock and after first portal entry; check stability of geometry buffer bytes, compressed mip bytes, estimated uncompressed pixels and unique texture/source counts. These are partial inventories, not total VRAM, process RAM, leak freedom or thermal measurements.
+
+## Decision
+Keep the native HTTP cache; do not add service worker or change production cache policy. Full preload remains explicit opt-in. No additional progressive or texture-codec experiment while recovery and existing V1 visual qualification are unfinished. Future work only if measurements show a reproducible bottleneck. No Vercel or main changes. New branch prepared; intentionally avoid a fourth overlapping full CI matrix while previous three still have pending jobs.

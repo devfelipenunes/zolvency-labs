@@ -1,0 +1,6 @@
+// Read-only GETs to the public deployed site. No deployment or CDN mutation.
+import https from 'node:https';import {mkdir,writeFile} from 'node:fs/promises';
+const host='https://zolvency-labs.vercel.app',out='artifacts/cdn-probe';await mkdir(out,{recursive:true});
+const paths=['/models/basis/basis_transcoder.wasm','/models/basis/basis_transcoder.js','/models/facility/quantum-computer.glb'];
+function get(path,encoding){return new Promise(resolve=>{const start=Date.now(),req=https.get(host+path,{headers:{'Accept-Encoding':encoding}},res=>{let bytes=0;res.on('data',b=>bytes+=b.length);res.on('end',()=>resolve({path,encoding,status:res.statusCode,bytes,elapsedMs:Date.now()-start,contentEncoding:res.headers['content-encoding']??null,cacheControl:res.headers['cache-control']??null,vercelCache:res.headers['x-vercel-cache']??null,contentType:res.headers['content-type']??null}));res.on('error',e=>resolve({path,encoding,error:e.message}));});req.setTimeout(15000,()=>req.destroy(Error('timeout')));req.on('error',e=>resolve({path,encoding,error:e.message}));});}
+const rows=await Promise.all(paths.flatMap(p=>['identity','gzip','br'].map(e=>get(p,e))));await writeFile(out+'/report.json',JSON.stringify(rows,null,2));console.log('CDN_PROBE',JSON.stringify(rows));

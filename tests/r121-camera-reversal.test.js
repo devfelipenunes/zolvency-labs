@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createGuidedMotion} from '../src/graphics/guidedMotion.js';
+const map={toTime:p=>p*10,toProgress:t=>t/10};
+test('reversal restarts acceleration rather than reusing forward speed',()=>{const m=createGuidedMotion(map,{initial:.2,dwellMs:0});m.set(.7);for(let t=0;t<=480;t+=16)m.step(t);const before=m.value;m.set(0);const after=m.step(496);assert.ok(after<before);assert.ok(before-after<.0002);for(let t=512;t<15000&&m.pending;t+=16)m.step(t);assert.equal(m.value,0);});
+test('snap clears prior velocity and reaches exact target',()=>{const m=createGuidedMotion(map,{initial:.2,dwellMs:0});m.set(.8);for(let t=0;t<400;t+=16)m.step(t);m.set(.5,{snap:true});assert.equal(m.value,.5);m.set(.1);const after=m.step(400);assert.ok(.5-after<.0002);});

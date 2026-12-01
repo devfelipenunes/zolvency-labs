@@ -1,0 +1,70 @@
+name: R175-R180 portrait reading qualification
+on:
+  pull_request:
+    branches: [preview/r167-r174-staged-preflight]
+    paths: ['src/graphics/**','tests/r175-portrait-readability.test.js','scripts/r142-visual-qualification.mjs','scripts/r179-staged-timing.mjs','.github/workflows/r175-r180-portrait.yml']
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        pilot: [meshopt, portrait]
+        width: ['320','390']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run facility:stage
+      - run: node scripts/r135-quantum-variants.mjs && node scripts/r149-verify-derived.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/r142-visual-qualification.mjs
+        env:
+          HYBRID_LIVE: '1'
+          HYBRID_LIVE_WIDTH: ${{ matrix.width }}
+          HYBRID_PILOT: ${{ matrix.pilot }}
+          HYBRID_VISUAL_VARIANT: candidate
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r175-${{ matrix.width }}-${{ matrix.pilot }}
+          path: artifacts/hybrid/
+  timing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        network: [local, limited]
+        variant: [control, staged]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run facility:stage
+      - run: node scripts/r135-quantum-variants.mjs && node scripts/r149-verify-derived.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/r179-staged-timing.mjs
+        env:
+          QUICK_NETWORK: ${{ matrix.network }}
+          QUICK_VARIANT: ${{ matrix.variant }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r179-${{ matrix.network }}-${{ matrix.variant }}
+          path: artifacts/staged-timing/

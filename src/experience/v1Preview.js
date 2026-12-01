@@ -1,0 +1,2 @@
+// Candidate-only art selection. Never silently change the approved reference or global rollback.
+export function v1PreviewFlags(search=''){const q=new URLSearchParams(search);if(q.get('hybrid')!=='1'||q.get('v1-preview')!=='candidate'||q.get('hybrid-perf')==='control'||q.get('type-art')==='control'||q.has('diagnostics'))return null;return {'quantum-variant':'meshopt','portrait-readability':'candidate','finale-readability':'candidate','entry-flow':'candidate','entry-seam':'candidate','shared-corridor':'candidate'};}

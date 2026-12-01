@@ -1,6 +1,6 @@
 {
   "framework": "vite",
-  "buildCommand": "npm run build",
+  "buildCommand": "npm run facility:stage && node scripts/r135-quantum-variants.mjs && node scripts/r149-verify-derived.mjs && npm run build && node scripts/r186-preview-package.mjs",
   "installCommand": "npm install",
   "outputDirectory": "dist",
   "git": {
@@ -9,5 +9,25 @@
       "main": true,
       "preview/**": true
     }
-  }
+  },
+  "headers": [
+    {
+      "source": "/models/derived/quantum-:hash([a-f0-9]{64}).glb",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/models/derived/quantum-manifest.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    }
+  ]
 }

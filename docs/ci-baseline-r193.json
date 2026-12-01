@@ -1,0 +1,42 @@
+{
+  "run": 46571639407,
+  "method": "R193 matched local/limited startup, source/release/rollback; three cold samples per condition; SwiftShader",
+  "rows": [
+    {
+      "network": "local",
+      "variant": "control",
+      "medianMs": 4582.1,
+      "medianBytes": 3238623
+    },
+    {
+      "network": "local",
+      "variant": "release",
+      "medianMs": 4800.9,
+      "medianBytes": 2709001
+    },
+    {
+      "network": "local",
+      "variant": "rollback",
+      "medianMs": 16430,
+      "medianBytes": 3238623
+    },
+    {
+      "network": "limited",
+      "variant": "control",
+      "medianMs": 24913.1,
+      "medianBytes": 3238623
+    },
+    {
+      "network": "limited",
+      "variant": "release",
+      "medianMs": 21998.7,
+      "medianBytes": 2709001
+    },
+    {
+      "network": "limited",
+      "variant": "rollback",
+      "medianMs": 45844.1,
+      "medianBytes": 3238623
+    }
+  ]
+}
