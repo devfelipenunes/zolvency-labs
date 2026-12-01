@@ -1,11 +1,11 @@
 // A single render queue; scroll, async assets and ambient tick share one RAF.
 export function createRenderQueue(render,{raf=requestAnimationFrame,cancel=cancelAnimationFrame,timer=setTimeout,clear=clearTimeout,hidden=()=>document.hidden,idleMs=()=>250}={}){
- let frame=null,timeout=null,closed=false,target=0,dirty=false;
+ let frame=null,timeout=null,closed=false,suspended=false,target=0,dirty=false;
  const cancelIdle=()=>{if(timeout!==null){clear(timeout);timeout=null;}};
- function arm(){cancelIdle();const delay=idleMs();if(!closed&&!hidden()&&Number.isFinite(delay)&&delay>0)timeout=timer(()=>{timeout=null;request();},delay);}
- function request(p){if(closed)return;if(Number.isFinite(p)){target=p;dirty=true;}cancelIdle();if(hidden()||frame!==null)return;frame=raf(ts=>{frame=null;if(closed||hidden())return;const moving=dirty;dirty=false;render(target,ts,moving);if(frame===null)arm();});}
+ function arm(){cancelIdle();const delay=idleMs();if(!closed&&!suspended&&!hidden()&&Number.isFinite(delay)&&delay>0)timeout=timer(()=>{timeout=null;request();},delay);}
+ function request(p){if(closed)return;if(Number.isFinite(p)){target=p;dirty=true;}cancelIdle();if(suspended||hidden()||frame!==null)return;frame=raf(ts=>{frame=null;if(closed||suspended||hidden())return;const moving=dirty;dirty=false;render(target,ts,moving);if(frame===null)arm();});}
  function pause(){cancelIdle();if(frame!==null){cancel(frame);frame=null;}}
- return {request,pause,wake(){request();},dispose(){closed=true;pause();},get pending(){return frame!==null;}};
+ return {request,pause,wake(){request();},setSuspended(value){if(closed||suspended===!!value)return;suspended=!!value;if(suspended)pause();else request();},dispose(){closed=true;pause();},get pending(){return frame!==null;}};
 }
 
 // Resolution changes only after sustained load; use active frames, never idle intervals.
