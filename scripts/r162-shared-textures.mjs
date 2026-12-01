@@ -8,7 +8,7 @@ const allowed=new Set(['24bfb1bda38b9b76c2a9958feb1b927875444279f06bda80d8b88d3b
 const files=['hangar-low.glb','bridge-low.glb','corridor-door-low.glb'],rows=[],shared=new Map();
 for(const file of files){
  const raw=await readFile(src+file),n=raw.readUInt32LE(12);assert.equal(raw.readUInt32LE(0),0x46546c67);assert.equal(raw.readUInt32LE(4),2);assert.equal(raw.readUInt32LE(16),0x4e4f534a);assert.equal(raw.readUInt32LE(n+24),0x004e4942);
- const j=JSON.parse(raw.subarray(20,20+n).toString().trim()),original=structuredClone(j),bin=raw.subarray(n+28);assert.equal(j.buffers.length,1);assert.ok(!j.buffers[0].uri);
+ const j=JSON.parse(raw.subarray(20,20+n).toString().trim()),original=structuredClone(j),bin=raw.subarray(n+28);assert.ok(j.buffers.length>=1);assert.ok(!j.buffers[0].uri);
  const removed=new Map(),ranges=[],allRefs=new Map();
  function scan(o){if(!o||typeof o!=='object')return;for(const [k,v] of Object.entries(o)){if(k==='bufferView'&&Number.isInteger(v))allRefs.set(v,(allRefs.get(v)??0)+1);else scan(v);}}scan(j);
  for(const image of j.images??[]){const idx=image.bufferView,v=j.bufferViews[idx];if(!v||image.mimeType!=='image/ktx2'||v.buffer!==0||v.extensions)continue;const start=v.byteOffset??0,end=start+v.byteLength,data=bin.subarray(start,end),digest=hash(data);if(!allowed.has(digest))continue;
