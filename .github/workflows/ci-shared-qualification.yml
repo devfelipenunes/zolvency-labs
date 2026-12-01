@@ -74,6 +74,14 @@ jobs:
       - run: npm run pacing:prepare && npm run type:prepare
       - name: Compile one distribution
         run: npm exec -- vite build
+      - run: node scripts/ci-bundle-budgets.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ci-bundle-budget
+          path: artifacts/bundle-budget/
+          overwrite: true
+          retention-days: 14
       - run: node scripts/r186-preview-package.mjs
       - id: stamp
         run: |
@@ -231,9 +239,56 @@ jobs:
           compression-level: 1
           retention-days: 14
           path: artifacts/browser-compatibility/
+  audit:
+    needs: plan
+    if: needs.plan.outputs.tier == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: node scripts/ci-dependency-audit.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ci-dependency-audit
+          path: artifacts/dependency-audit/
+          overwrite: true
+          retention-days: 14
+  recovery:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ci-distribution
+          path: .
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/ci-webgl-recovery.mjs
+      - run: cp ci-input/build.json artifacts/webgl-recovery/build-provenance.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ci-result-recovery
+          path: artifacts/webgl-recovery/
+          overwrite: true
+          retention-days: 14
   qualification:
     if: always()
-    needs: [plan, quick, build, startup, visual, reading, compatibility]
+    needs: [plan, quick, build, startup, visual, reading, compatibility, audit, recovery]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -250,6 +305,8 @@ jobs:
           VISUAL: ${{ needs.visual.result }}
           READING: ${{ needs.reading.result }}
           COMPATIBILITY: ${{ needs.compatibility.result }}
+          AUDIT: ${{ needs.audit.result }}
+          RECOVERY: ${{ needs.recovery.result }}
         run: |
           test "$PLAN" = success
           if test "$TIER" = quick; then
@@ -269,7 +326,7 @@ jobs:
             echo ''
             echo 'No deployment is performed by this workflow.'
           } >> "$GITHUB_STEP_SUMMARY"
-          test "$BUILD" = success && test "$STARTUP" = success && test "$VISUAL" = success && test "$READING" = success && test "$COMPATIBILITY" = success
+          test "$BUILD" = success && test "$STARTUP" = success && test "$VISUAL" = success && test "$READING" = success && test "$COMPATIBILITY" = success && test "$AUDIT" = success && test "$RECOVERY" = success
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         if: needs.plan.outputs.tier == 'full'
         with:
