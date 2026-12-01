@@ -54,7 +54,7 @@ import {isolateHangarFloor} from './floorMaterial.js';
 import {noirPose,editorialMotion,noirGrade,drawingRatio} from './noirDirection.js';
 import {createMeshAudit} from './meshAudit.js';
 import {stabilizedPose} from './editorialCamera.js';
-import {getPacing} from './runtimePacing.js';
+import {cinematicPilot,reduceEntryCompilePlan} from './cinematicQualification.js';
 import {composedPose,composedRailMode} from './composedRail.js';
 import {getEditorialEdition} from '../editorialStory.js';
 import {createTravelMotion} from './travelMotion.js';
@@ -70,6 +70,7 @@ import {createAdaptiveAO,createDeviceStudy} from './deviceStudy.js';
 import {createRenderQueue,createResolutionGovernor,createGpuTimer} from './renderPerformance.js';
 export async function createThreeScene(host,onLost){
  const query=new URLSearchParams(location.search),fullStartup=completeStartup(location.search),mobileBudget=mobileStartupBudget(location.search,innerWidth),economic=mobileBudget||query.get('experience')==='editorial'&&(query.get('profile')??(innerWidth<720?'economy':'balanced'))==='economy';
+ const getPacing=query.get('experience')==='editorial'&&query.get('direction')==='staged'?(await import('./runtimePacing.js')).getPacing:null;
  // Load the diagnostic-only mechanical inspector before allocating GPU resources.
  const createMechanicalAudit=query.has('diagnostics')?(await import('./mechanicalAudit.js')).createMechanicalAudit:null;
  const renderer=new THREE.WebGLRenderer({antialias:!economic,alpha:false,powerPreference:'high-performance'});
@@ -243,7 +244,7 @@ export async function createThreeScene(host,onLost){
    const upload=stagedPilot?pendingTextureUploads(textures,uploadedVersions):[...textures];host.dataset.preflightReusedTextures=String(textures.size-upload.length);
    for(let i=0;i<upload.length;i++){check();renderer.initTexture(upload[i]);if(i%4===3)await tick();status('textures',i+1,upload.length);}
    host.dataset.warmedTextures=String(upload.length);mark('textureSubmission',uploadStart);const warmStart=performance.now(),warmRows=[];
-   resize();const diagnostic=debug&&benchmark&&params.get('warmup')==='targeted',preflightMode=hybridPreflightMode(location.search,mobile),guarded=!diagnostic&&preflightMode==='guarded'&&mobile,compact=!diagnostic&&(preflightMode==='compact'||preflightMode==='guarded'),entryFirst=!diagnostic&&entryFirstPreflight(location.search),plan=entryFirst?entryFirstWarmupPlan():diagnostic?selectWarmHolds({diagnostics:debug,benchmark,mode:'targeted'}).map(p=>({p,draw:true})):warmupPlan(compact,guarded),holds=plan.map(x=>x.p);if(continuousType){for(const p of continuousAll?[.115,.31,.51,.65,.85,.95]:[.31]){plan.push({p,draw:true});holds.push(p);}}host.dataset.warmupPlan=diagnostic?'targeted-diagnostics':'full';host.dataset.preflightPlan=entryFirst?'entry-first':diagnostic?'targeted-diagnostics':guarded?'guarded':compact?'compact':'full';
+   resize();const diagnostic=debug&&benchmark&&params.get('warmup')==='targeted',preflightMode=hybridPreflightMode(location.search,mobile),guarded=!diagnostic&&preflightMode==='guarded'&&mobile,compact=!diagnostic&&(preflightMode==='compact'||preflightMode==='guarded'),entryFirst=!diagnostic&&entryFirstPreflight(location.search),plan=entryFirst?reduceEntryCompilePlan(entryFirstWarmupPlan(),cinematicPilot(location.search,'shader-holds',mobile)):diagnostic?selectWarmHolds({diagnostics:debug,benchmark,mode:'targeted'}).map(p=>({p,draw:true})):warmupPlan(compact,guarded),holds=plan.map(x=>x.p);if(continuousType){for(const p of continuousAll?[.115,.31,.51,.65,.85,.95]:[.31]){plan.push({p,draw:true});holds.push(p);}}host.dataset.shaderHoldPilot=String(entryFirst&&cinematicPilot(location.search,'shader-holds',mobile));host.dataset.warmupPlan=diagnostic?'targeted-diagnostics':'full';host.dataset.preflightPlan=entryFirst?'entry-first':diagnostic?'targeted-diagnostics':guarded?'guarded':compact?'compact':'full';
    for(let i=0;i<holds.length;i++){
     check();const poseStart=performance.now();status('warming',i,holds.length);applySet(holds[i]);const pose=rail(holds[i],mobile);
     const compilePose=(!directed||compact)&&useEditorialCut?directedCut(holds[i],mobile,null,rail).pose:!directed&&useWallCut?wallCut?.pose(holds[i],mobile).pose??pose:pose;
