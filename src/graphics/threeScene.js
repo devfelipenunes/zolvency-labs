@@ -55,7 +55,7 @@ import {noirPose,editorialMotion,noirGrade,drawingRatio} from './noirDirection.j
 import {createMechanicalAudit} from './mechanicalAudit.js';
 import {createMeshAudit} from './meshAudit.js';
 import {stabilizedPose} from './editorialCamera.js';
-import {getPacing} from './cameraPacing.js';
+import {getPacing} from './runtimePacing.js';
 import {composedPose,composedRailMode} from './composedRail.js';
 import {getEditorialEdition} from '../editorialStory.js';
 import {createTravelMotion} from './travelMotion.js';
