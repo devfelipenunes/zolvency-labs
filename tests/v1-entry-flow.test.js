@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {entryFlowEnabled,createEntryBounds,writeChanged} from '../src/experience/entryFlow.js';
+test('entry flow respects exact rollback, diagnostics and entrance control',()=>{const q='?hybrid=1&entry-flow=candidate';assert.equal(entryFlowEnabled(q),true);for(const s of ['','?entry-flow=candidate',q+'&hybrid-perf=control',q+'&hybrid-entrance=control',q+'&diagnostics=1'])assert.equal(entryFlowEnabled(s),false);});
+test('document bounds cached until invalidation, missing DOM retried',()=>{let n=0;const c=createEntryBounds(()=>++n===1?null:{top:n});assert.equal(c.get(),null);const b=c.get();for(let i=0;i<100;i++)assert.equal(c.get(),b);assert.equal(c.reads(),2);c.invalidate();assert.deepEqual(c.get(),{top:3});assert.equal(c.reads(),3);});
+test('CSS writes only changed values, including zero and reverse motion',()=>{const calls=[],style={setProperty:(k,v)=>calls.push([k,v])},m=new Map();for(const n of [0,0,.5,.5,0])writeChanged(style,m,'--entry-progress',n);assert.deepEqual(calls,[['--entry-progress','0'],['--entry-progress','0.5'],['--entry-progress','0']]);});
