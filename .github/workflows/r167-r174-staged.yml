@@ -1,0 +1,49 @@
+name: R167-R174 staged preflight and CDN diagnostics
+on:
+  pull_request:
+    branches: [preview/r163-r166-render-lifecycle]
+    paths: ['src/**','tests/r167-staged-preflight.test.js','scripts/r167-*','scripts/r170-*','.github/workflows/r167-r174-staged.yml']
+permissions:
+  contents: read
+jobs:
+  origin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [control, candidate]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run facility:stage
+      - run: node scripts/r135-quantum-variants.mjs && node scripts/r149-verify-derived.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/r167-staged-preflight-probe.mjs
+        env:
+          PREVIEW_VARIANT: ${{ matrix.variant }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r167-${{ matrix.variant }}
+          path: artifacts/staged-preflight/
+  cdn:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node scripts/r170-cdn-probe.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r170-cdn-probe
+          path: artifacts/cdn-probe/
