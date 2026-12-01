@@ -1,0 +1,69 @@
+name: R146-R150 progressive preview and compressed asset qualification
+on:
+  pull_request:
+    branches: [preview/r144-origin-preflight]
+    paths: ['src/graphics/**','tests/r146-progressive-preview.test.js','scripts/r148-*','scripts/r149-*','.github/workflows/r146-r150-qualification.yml']
+permissions:
+  contents: read
+jobs:
+  scroll:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [control, candidate]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run facility:stage
+      - run: node scripts/r135-quantum-variants.mjs && node scripts/r149-verify-derived.mjs
+        if: matrix.variant == 'candidate'
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/r148-progressive-scroll.mjs
+        env:
+          PREVIEW_VARIANT: ${{ matrix.variant }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r148-${{ matrix.variant }}
+          path: |
+            artifacts/progressive-preview/
+            artifacts/quantum-variants/
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        width: ['390','1280']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run facility:stage
+      - run: node scripts/r135-quantum-variants.mjs && node scripts/r149-verify-derived.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/r142-visual-qualification.mjs
+        env:
+          HYBRID_LIVE: '1'
+          HYBRID_LIVE_WIDTH: ${{ matrix.width }}
+          HYBRID_PILOT: meshopt
+          HYBRID_VISUAL_VARIANT: candidate
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r150-${{ matrix.width }}
+          path: artifacts/hybrid/
