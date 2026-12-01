@@ -8,7 +8,7 @@ export function openingPrefetchAllowed({search='',hash='',reduced=false,reading=
 // engine import. No speculative download on the hero or on data-saving routes.
 export function intentOpeningAllowed({search='',enabled=false,width=0,hidden=false,saveData=false,effectiveType=''}={}){
  const q=new URLSearchParams(search);
- return enabled&&width>0&&width<720&&q.get('hybrid')==='1'&&q.get('hybrid-perf')!=='control'&&q.get('hybrid-prefetch')!=='control'&&q.get('hybrid-entrance')!=='control'&&q.get('hybrid-intent-prefetch')!=='control'&&q.get('renderer')!=='canvas'&&!hidden&&!saveData&&!['slow-2g','2g'].includes(effectiveType);
+ return enabled&&width>0&&width<720&&q.get('hybrid')==='1'&&q.get('hybrid-perf')!=='control'&&q.get('hybrid-prefetch')!=='control'&&q.get('hybrid-entrance')!=='control'&&q.get('hybrid-intent-prefetch')==='candidate'&&q.get('renderer')!=='canvas'&&!hidden&&!saveData&&!['slow-2g','2g'].includes(effectiveType);
 }
 let opening=null;
 export function openingPrefetch(url,{fetcher=fetch,priority='low'}={}){
