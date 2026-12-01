@@ -1,4 +1,4 @@
 // Conservative disjoint admission windows. Never traverse an unprepared cut.
 export function stagedPreflightEnabled(search='',mobile=false){const q=new URLSearchParams(search);return mobile&&q.get('hybrid')==='1'&&q.get('origin-preflight')==='candidate'&&q.get('origin-live')==='candidate'&&q.get('staged-preflight')==='candidate'&&q.get('hybrid-perf')!=='control'&&!q.has('diagnostics');}
 export function admittedStage(progress,{origin=false,security=false,busy=false,hidden=false,disposed=false}={}){if(!Number.isFinite(progress)||busy||hidden||disposed)return null;if(origin&&progress>=0&&progress<=.035)return 'origin';if(security&&progress>=.60&&progress<=.64)return 'security';return null;}
-export function pendingTextureUploads(textures,uploaded){return [...new Set(textures)].filter(t=>!uploaded.has(t));}
+export function pendingTextureUploads(textures,uploaded){return [...new Set(textures)].filter(t=>!uploaded.has(t)||uploaded.get(t)!==t.version);}
