@@ -1,12 +1,9 @@
-import {windows,clamp} from './facilityCamera.js';
-import prepared from './generatedPacingCompact.json' with {type:'json'};
-import {decodePacingChapter} from './pacingCodec.js';
+import {windows} from './facilityCamera.js';
+import {pacingFromChapters} from './runtimePacing.js';
+export {pacingFromChapters,pacedStoryProgress,getPacing} from './runtimePacing.js';
 import {reviewPose} from './visualReview.js';
 import {stabilizedPose} from './editorialCamera.js';
 import {directedCut} from './cinematicCut.js';
-import {redistributeReading} from './readingPacing.js';
-import {editorialEditions} from '../editorialStory.js';
-import {composedPose} from './composedRail.js';
 const length=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 const direction=pose=>{const d=pose.target.map((x,i)=>x-pose.position[i]),n=Math.hypot(...d);return d.map(x=>x/Math.max(n,1e-9));};
 export function angularDistance(a,b){const x=direction(a),y=direction(b);return Math.acos(Math.max(-1,Math.min(1,x.reduce((s,v,i)=>s+v*y[i],0))))*180/Math.PI;}
@@ -30,23 +27,3 @@ export function createPacing({mobile=false,samples=1600,poseFor=(p)=>directedCut
  }
  return pacingFromChapters(chapters);
 }
-export function pacingFromChapters(chapters){
- function progress(index,local){
-  const c=chapters[index],x=clamp(local);if(x===0)return c.lo;if(x===1)return c.hi;
-  let a=0,b=c.curve.length-1;while(b-a>1){const m=(a+b)>>1;if(c.curve[m]<=x)a=m;else b=m;}
-  const q=(a+(x-c.curve[a])/(c.curve[b]-c.curve[a]))/(c.curve.length-1);
-  return c.lo+(c.hi-c.lo)*q;
- }
- function local(index,p){const c=chapters[index],x=clamp((p-c.lo)/(c.hi-c.lo))*(c.curve.length-1),j=Math.min(c.curve.length-2,Math.floor(x));return c.curve[j]+(c.curve[j+1]-c.curve[j])*(x-j);}
- return {chapters,progress,local};
-}
-export function pacedStoryProgress(scroll,starts,max,pacing){
- if(max<=0)return {progress:0,index:0};
- const y=scroll<=1?0:scroll>=max-1?max:Math.max(0,Math.min(max,scroll));
- let index=0;for(let i=1;i<starts.length;i++)if(y>=starts[i])index=i;
- const a=starts[index],b=starts[index+1]??max;
- return {index,progress:pacing.progress(index,b>a?clamp((y-a)/(b-a)):1)};
-}
-
-const pacingCache=new Map();
-export function getPacing(mobile=false,edition='control',railMode='control'){railMode=mobile?'control':railMode;edition=editorialEditions.includes(edition)?edition:'control';const key=(mobile?'mobile':'desktop')+':'+edition+':'+railMode;if(!pacingCache.has(key)){const table=prepared[railMode==='composed'?'composedDesktop':mobile?'mobile':'desktop'],base=Array.isArray(table)&&table.length===windows.length-1?table.map(decodePacingChapter):createPacing({mobile,...(railMode==='composed'?{poseFor:p=>directedCut(p,false,null,(q,m)=>composedPose(q,m,(x,n)=>stabilizedPose(x,n,(a,b)=>reviewPose(a,b,true,'aisle','opposite',true,'brand-hero'))))}:{})}).chapters;pacingCache.set(key,pacingFromChapters(redistributeReading(base,edition)));}return pacingCache.get(key);}
