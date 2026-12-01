@@ -221,8 +221,10 @@ export async function createThreeScene(host,onLost){
      stagePreflightBusy=false;earlySecurityActive=!!sync&&host.dataset.narrativeReady==='true'&&roots.size<facility.length;if(earlySecurityActive)report({phase:'origin-interactive',done:1,total:1});
     }
    }
-   let reactorPrepared=false;
+   let reactorPrepared=false,typeOverlap=null;
+   const overlapType=resourcePilot(location.search,'type-overlap')&&query.get('site-entry')==='complete'&&initialMobile&&ribbonType&&flow3d&&!stagedPilot&&!earlyOriginActive&&!earlySecurityActive;
    while(roots.size!==facility.length){check();if(failures.length)throw Error('Required facility assets failed: '+failures.join(', '));
+    if(overlapType&&!typeOverlap&&narrativeText?.ready()){const before=performance.now(),loaded=roots.size; narrativeText.prebuild(mobile);check();typeOverlap={ms:performance.now()-before,loaded,total:facility.length,entries:narrativeText.stats().entries};host.dataset.typeOverlap=JSON.stringify(typeOverlap);}
     if(stagedPilot&&pilotEnabled(location.search,'quantum-prepare')&&!reactorPrepared&&roots.has('reactor-room')){
      reactorPrepared=true;const startReactor=performance.now(),localTextures=pendingTextureUploads(stageTextureInventory(['reactor-room'],roots),uploadedVersions);
      for(let i=0;i<localTextures.length;i++){check();renderer.initTexture(localTextures[i]);uploadedVersions.set(localTextures[i],localTextures[i].version);if(i%4===3)await tick();}
