@@ -11,7 +11,10 @@ const original=await readFile(src),source=parse(original);
 function run(args){const r=spawnSync('npx',['--yes','--package=@gltf-transform/cli@4.5.1','gltf-transform',...args],{stdio:'inherit'});if(r.status!==0)throw Error('transform failed: '+args[0]);}
 const mesh=out+'/quantum-meshopt.glb',webp=out+'/quantum-meshopt-webp.glb';
 run(['meshopt',src,mesh,'--level','medium']);
-run(['webp',mesh,webp,'--slots','baseColor']);
+// Texture conversion must precede geometry compression: the CLI decodes existing Meshopt streams.
+const textured=out+'/quantum-webp-intermediate.glb';
+run(['webp',src,textured,'--slots','baseColor']);
+run(['meshopt',textured,webp,'--level','medium']);
 const named=j=>(j.nodes??[]).map(n=>n.name).filter(Boolean).sort();
 const triangles=j=>(j.meshes??[]).flatMap(m=>m.primitives??[]).reduce((s,p)=>s+(j.accessors[p.indices??p.attributes.POSITION]?.count??0)/3,0);
 const rows=[];
