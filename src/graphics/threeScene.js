@@ -52,7 +52,6 @@ import {warmupPlan,entryFirstWarmupPlan} from './compactPreflight.js';
 import {studyModes,subjectGrade,craneProgress} from './compositionStudy.js';
 import {isolateHangarFloor} from './floorMaterial.js';
 import {noirPose,editorialMotion,noirGrade,drawingRatio} from './noirDirection.js';
-import {createMechanicalAudit} from './mechanicalAudit.js';
 import {createMeshAudit} from './meshAudit.js';
 import {stabilizedPose} from './editorialCamera.js';
 import {getPacing} from './runtimePacing.js';
@@ -71,6 +70,8 @@ import {createAdaptiveAO,createDeviceStudy} from './deviceStudy.js';
 import {createRenderQueue,createResolutionGovernor,createGpuTimer} from './renderPerformance.js';
 export async function createThreeScene(host,onLost){
  const query=new URLSearchParams(location.search),fullStartup=completeStartup(location.search),mobileBudget=mobileStartupBudget(location.search,innerWidth),economic=mobileBudget||query.get('experience')==='editorial'&&(query.get('profile')??(innerWidth<720?'economy':'balanced'))==='economy';
+ // Load the diagnostic-only mechanical inspector before allocating GPU resources.
+ const createMechanicalAudit=query.has('diagnostics')?(await import('./mechanicalAudit.js')).createMechanicalAudit:null;
  const renderer=new THREE.WebGLRenderer({antialias:!economic,alpha:false,powerPreference:'high-performance'});
  const recovery=hybridPerformance(location.search);const gpuBudget=mobileGpuBudget(query.get('mobile-gpu')??(recovery.gpu?'combined':null),mobileBudget);host.dataset.hybridPerf=JSON.stringify(recovery);host.dataset.mobileGpu=gpuBudget.name;host.dataset.mobileBaseScale=String(gpuBudget.scale);
  const transmissionScale={full:1,threequarter:.75,half:.5,quarter:.25}[query.get('transmission')];
@@ -244,8 +245,9 @@ export async function createThreeScene(host,onLost){
     check();const poseStart=performance.now();status('warming',i,holds.length);applySet(holds[i]);const pose=rail(holds[i],mobile);
     const compilePose=(!directed||compact)&&useEditorialCut?directedCut(holds[i],mobile,null,rail).pose:!directed&&useWallCut?wallCut?.pose(holds[i],mobile).pose??pose:pose;
     camera.position.set(...compilePose.position);camera.lookAt(...compilePose.target);camera.fov=compilePose.fov;camera.updateProjectionMatrix();if(compact||!directed)applyMotion(holds[i],0);scene.updateMatrixWorld(true);
-    await renderer.compileAsync(scene,camera);check();const compiled=performance.now();
-    if(plan[i].draw)drawNow(holds[i],0);await new Promise(resolve=>setTimeout(resolve,warmYieldMs(location.search,plan[i].draw)));warmRows.push({p:holds[i],drawn:plan[i].draw,compileAndPoseMs:Math.round(compiled-poseStart),submitAndYieldMs:Math.round(performance.now()-compiled)});status('warming',i+1,holds.length);
+    const programsBefore=renderer.info.programs?.length??null;
+    await renderer.compileAsync(scene,camera);check();const compiled=performance.now(),programsAfter=renderer.info.programs?.length??null;
+    if(plan[i].draw)drawNow(holds[i],0);await new Promise(resolve=>setTimeout(resolve,warmYieldMs(location.search,plan[i].draw)));warmRows.push({p:holds[i],drawn:plan[i].draw,compileAndPoseMs:Math.round(compiled-poseStart),programsBefore,programsAfter,submitAndYieldMs:Math.round(performance.now()-compiled)});status('warming',i+1,holds.length);
    }
    check();drawNow(0,0);mark('warmSubmission',warmStart);host.dataset.preflightWarmRows=JSON.stringify(warmRows);const fenceStart=performance.now();
    // Wait for submitted WebGL work without blocking the main thread via gl.finish.
