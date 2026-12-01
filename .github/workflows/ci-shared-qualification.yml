@@ -36,15 +36,13 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - run: |
-          if test -f package-lock.json; then npm ci --no-audit --no-fund; else npm install --package-lock --no-audit --no-fund; fi
+      - run: npm ci --no-audit --no-fund
       - run: npm test
   build:
     needs: plan
     if: needs.plan.outputs.tier == 'full'
-    permissions:
-      contents: read
-      actions: read
+    outputs:
+      inventory: ${{ steps.stamp.outputs.inventory }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -58,23 +56,8 @@ jobs:
         with:
           path: ~/.npm
           key: npm-producer-${{ runner.os }}-node22-${{ hashFiles('package*.json','scripts/r135-quantum-variants.mjs') }}
-      # One-time recovery of the reviewed R194 distribution lock. Remove after committing the lockfile.
-      - id: lock_present
-        run: |
-          if test -f package-lock.json; then echo 'present=true' >> "$GITHUB_OUTPUT"; else echo 'present=false' >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        if: github.head_ref == 'ci/r201-r206-tiered-qualification' && steps.lock_present.outputs.present == 'false'
-        with:
-          name: ci-distribution
-          run-id: 46572477768
-          github-token: ${{ github.token }}
-          path: lock-review
-      - name: Verify reviewed lock and recover exact bytes
-        if: github.head_ref == 'ci/r201-r206-tiered-qualification' && steps.lock_present.outputs.present == 'false'
-        run: node scripts/ci-review-lock.mjs
-      - name: Resolve dependencies once (share exact generated lock)
-        run: |
-          if test -f package-lock.json; then npm ci --no-audit --no-fund; else npm install --package-lock --no-audit --no-fund; fi
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run facility:stage
       - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
@@ -92,10 +75,15 @@ jobs:
       - name: Compile one distribution
         run: npm exec -- vite build
       - run: node scripts/r186-preview-package.mjs
-      - run: node scripts/ci-stamp-package.mjs && node scripts/ci-verify-package.mjs
+      - id: stamp
+        run: |
+          node scripts/ci-stamp-package.mjs && node scripts/ci-verify-package.mjs
+          node --input-type=module -e 'import fs from "node:fs";const b=JSON.parse(fs.readFileSync("ci-input/build.json","utf8"));fs.appendFileSync(process.env.GITHUB_OUTPUT,"inventory="+b.inventorySha256+"\n");'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ci-distribution
+          overwrite: true
+          compression-level: 1
           retention-days: 14
           if-no-files-found: error
           path: |
@@ -130,10 +118,13 @@ jobs:
         env:
           QUICK_NETWORK: ${{ matrix.network }}
           QUICK_VARIANT: ${{ matrix.variant }}
+      - run: cp ci-input/build.json artifacts/release-candidate/build-provenance.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: ci-result-startup-${{ matrix.network }}-${{ matrix.variant }}
+          overwrite: true
+          compression-level: 1
           retention-days: 14
           path: artifacts/release-candidate/
   visual:
@@ -167,10 +158,13 @@ jobs:
           HYBRID_LIVE_WIDTH: ${{ matrix.width }}
           HYBRID_PILOT: ${{ matrix.pilot }}
           HYBRID_VISUAL_VARIANT: candidate
+      - run: cp ci-input/build.json artifacts/hybrid/build-provenance.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: ci-result-visual-${{ matrix.width }}-${{ matrix.pilot }}
+          overwrite: true
+          compression-level: 1
           retention-days: 14
           path: artifacts/hybrid/
   reading:
@@ -194,10 +188,13 @@ jobs:
       - run: node scripts/r142-visual-qualification.mjs
         env:
           HYBRID_LIVE: '0'
+      - run: cp ci-input/build.json artifacts/hybrid/build-provenance.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: ci-result-reading
+          overwrite: true
+          compression-level: 1
           retention-days: 14
           path: artifacts/hybrid/
   compatibility:
@@ -225,10 +222,13 @@ jobs:
       - run: node scripts/ci-browser-compatibility.mjs
         env:
           CI_BROWSER: ${{ matrix.engine }}
+      - run: cp ci-input/build.json artifacts/browser-compatibility/build-provenance.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: ci-result-browser-${{ matrix.engine }}
+          overwrite: true
+          compression-level: 1
           retention-days: 14
           path: artifacts/browser-compatibility/
   qualification:
@@ -276,6 +276,8 @@ jobs:
           pattern: ci-result-*
           path: ci-results
       - if: needs.plan.outputs.tier == 'full'
+        env:
+          CI_EXPECTED_INVENTORY: ${{ needs.build.outputs.inventory }}
         run: node scripts/ci-quality-report.mjs
       - if: needs.plan.outputs.tier == 'full'
         run: node scripts/ci-history-comparison.mjs
@@ -288,5 +290,7 @@ jobs:
         if: always() && needs.plan.outputs.tier == 'full'
         with:
           name: ci-quality-dashboard
+          overwrite: true
+          compression-level: 1
           path: artifacts/quality/
           retention-days: 14
