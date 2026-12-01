@@ -18,15 +18,16 @@ export function travelCost(poseAt,{samples=1000,metersPerSecond=4,degreesPerSeco
  return {total,toTime(p){const q=clamp(p)*samples,i=Math.min(samples-1,Math.floor(q));return times[i]+(times[i+1]-times[i])*(q-i);},toProgress(t){t=clamp(t,0,total);if(t===total)return 1;let a=0,b=samples;while(b-a>1){const m=(a+b)>>1;if(times[m]<=t)a=m;else b=m;}return (a+(t-times[a])/(times[b]-times[a]))/samples;}};
 }
 export function createGuidedMotion(map,{initial=0,dwellMs=850}={}){
- let p=initial,target=p,last=null,dwell=0,holdDirection=0,velocity=0;
+ let p=initial,target=p,last=null,dwell=0,holdDirection=0,velocity=0,lastDirection=0;
  const stops=[...(dwellMs>0?readingHolds:[]),...opticalCuts].sort((a,b)=>a-b);
- return {set(q,{snap=false}={}){if(!Number.isFinite(q))return;q=clamp(q);if(dwell>0&&Math.sign(q-p)!==holdDirection){dwell=0;holdDirection=0;}target=q;if(snap){p=q;last=null;dwell=0;velocity=0;}},
+ return {set(q,{snap=false}={}){if(!Number.isFinite(q))return;q=clamp(q);if(dwell>0&&Math.sign(q-p)!==holdDirection){dwell=0;holdDirection=0;}target=q;if(snap){p=q;last=null;dwell=0;velocity=0;lastDirection=0;}},
  step(now){
   const dt=last===null?.0167:clamp((now-last)/1000,0,.12);last=now;
   if(dwell>0){dwell=Math.max(0,dwell-dt*1000);return p;}
-  if(p===target){velocity=0;return p;}
+  if(p===target){velocity=0;lastDirection=0;return p;}
   const t=map.toTime(p),delta=map.toTime(target)-t,dir=Math.sign(delta);
   // Smooth acceleration and deceleration; cap submitted progress per frame.
+  if(lastDirection!==0&&dir!==lastDirection)velocity=0;lastDirection=dir;
   const desired=Math.min(1,Math.max(.08,Math.sqrt(2.4*Math.abs(delta))));
   velocity=Math.min(desired,velocity+dt*2.5);
   const travel=Math.min(Math.abs(delta),velocity*dt);
