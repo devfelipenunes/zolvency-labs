@@ -1,6 +1,7 @@
 import {warmOpeningShaders,originTitleHandoff,originTitleAlpha,readableRasterRatio} from '../experience/thresholdContinuity.js';
 import {takeOpeningPrefetch} from '../experience/openingPrefetch.js';
 import {assetConcurrency} from './assetConcurrency.js';
+import {adaptivePreparationEnabled,shouldPrepareEarly} from './releaseCandidatePolicy.js';
 import {hiddenMotionEnabled,visibleMotionNode,drainResources} from './renderLifecyclePilot.js';
 import {interactiveOriginEnabled,originFrameAllowed} from './interactiveOrigin.js';
 import {stagedPreflightEnabled,admittedStage,pendingTextureUploads} from './stagedPreflight.js';
@@ -189,8 +190,8 @@ export async function createThreeScene(host,onLost){
    if(originPreflightEnabled(location.search,mobile)&&extended&&useEditorialCut&&!useWallCut){
     const earlyStart=performance.now(),ids=stageDeps.origin;
     while(!originDependenciesReady(ids,roots)){check();if(failures.length)throw Error('Required facility assets failed: '+failures.join(', '));await tick();}
-    const assetMs=Math.round(performance.now()-earlyStart);
-    await Promise.all([environmentReady,document.fonts?.ready]);check();
+    const assetMs=Math.round(performance.now()-earlyStart),adaptive=adaptivePreparationEnabled(location.search),proceed=!adaptive||shouldPrepareEarly({loaded:roots.size,total:facility.length,elapsedMs:performance.now()-startTime,connection:navigator.connection});host.dataset.adaptivePreflight=adaptive?(proceed?'early':'full'):'control';
+    if(proceed){await Promise.all([environmentReady,document.fonts?.ready]);check();
     while(narrativeText&&!narrativeText.ready()){check();await tick();}
     const localTextures=stageTextureInventory(ids,roots);
     for(let i=0;i<localTextures.length;i++){check();renderer.initTexture(localTextures[i]);if(stagedPilot)uploadedVersions.set(localTextures[i],localTextures[i].version);if(i%4===3)await tick();}
@@ -203,6 +204,7 @@ export async function createThreeScene(host,onLost){
     if(previewAdmission({enabled:wantPreview,fenced:!!sync,narrativeReady:host.dataset.narrativeReady==='true',captured:!!captured,disposed})){const snapshot=captured;snapshot.toBlob(blob=>{if(disposed||!blob||host.dataset.gpuPreflight)return;clearOriginPreview();originPreviewUrl=URL.createObjectURL(blob);previewOwner?.style.setProperty('--origin-preview','url("'+originPreviewUrl+'")');host.dataset.originPreview='captured';host.dataset.originPreviewMs=String(Math.round(performance.now()-startTime));},'image/webp',.9);}
     // The separate interactive pilot may render only the admitted Origin range while assets load.
     if(interactiveOriginEnabled(location.search,mobile)&&sync&&host.dataset.narrativeReady==='true'&&roots.size<facility.length){earlyOriginActive=true;report({phase:'origin-interactive',done:1,total:1});}
+    }
    }
    if(stagedPilot&&earlyOriginActive){
     while(roots.size<facility.length&&!originDependenciesReady(stageDeps.security,roots)){check();if(failures.length)throw Error('Required facility assets failed: '+failures.join(', '));await tick();status('assets',roots.size,facility.length);}
