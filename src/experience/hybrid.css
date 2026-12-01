@@ -184,3 +184,8 @@
    Avoid restarting an inherited custom-property transition after a hidden return.
    Mid-entrance readiness continues to blend with the established 360ms curve. */
 .hybrid-page[data-entrance="cinema"] .hybrid-portal[data-entry-start="true"]{transition:none}
+
+/* R159: never expose the warming canvas; only an admitted early Origin frame. */
+@media(max-width:719px){.hybrid-facility[data-visible="true"][data-reading="true"] #stage[data-origin-interactive="true"]{visibility:visible}.hybrid-facility[data-reading="true"]:has(#stage[data-origin-interactive="true"]) #story{background:transparent}.hybrid-page[data-entrance="cinema"] .hybrid-facility[data-reading="true"]:has(#stage[data-origin-interactive="true"]) #story>.chapter:first-child::before{opacity:0}}
+
+@media(max-width:719px){.hybrid-page:has(.hybrid-facility[data-reading="true"] #stage[data-origin-interactive="true"]) .hybrid-portal{background:transparent}.hybrid-page:has(.hybrid-facility[data-reading="true"] #stage[data-origin-interactive="true"]) .hybrid-portal .hybrid-entry-cover{opacity:var(--entry-cover,1)}.hybrid-facility[data-reading="true"] #stage[data-origin-interactive="true"]>canvas:not(#three-scene){visibility:hidden}}
