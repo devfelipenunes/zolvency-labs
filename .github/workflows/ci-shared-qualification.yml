@@ -382,9 +382,42 @@ jobs:
           path: artifacts/full-site-entry/
           overwrite: true
           retention-days: 14
+  entry_overlap:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        network: [local, limited]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ci-distribution
+          path: .
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: git diff --exit-code -- package-lock.json && node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/ci-full-entry-overlap.mjs
+        env:
+          QUICK_NETWORK: ${{ matrix.network }}
+      - run: cp ci-input/build.json artifacts/full-entry-overlap/build-provenance.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ci-result-entry-overlap-${{ matrix.network }}
+          path: artifacts/full-entry-overlap/
+          overwrite: true
+          retention-days: 14
   qualification:
     if: always()
-    needs: [plan, quick, build, startup, entry_flow, visual, reading, compatibility, audit, recovery, v1_editorial, full_entry]
+    needs: [plan, quick, build, startup, entry_flow, visual, reading, compatibility, audit, recovery, v1_editorial, full_entry, entry_overlap]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -406,6 +439,7 @@ jobs:
           EDITORIAL: ${{ needs.v1_editorial.result }}
           ENTRY_FLOW: ${{ needs.entry_flow.result }}
           FULL_ENTRY: ${{ needs.full_entry.result }}
+          ENTRY_OVERLAP: ${{ needs.entry_overlap.result }}
         run: |
           test "$PLAN" = success
           if test "$TIER" = quick; then
@@ -428,7 +462,7 @@ jobs:
             printf '| Graphics recovery | %s |\n' "$RECOVERY"
             echo 'No deployment is performed by this workflow.'
           } >> "$GITHUB_STEP_SUMMARY"
-          test "$BUILD" = success && test "$STARTUP" = success && test "$VISUAL" = success && test "$READING" = success && test "$COMPATIBILITY" = success && test "$AUDIT" = success && test "$RECOVERY" = success && test "$EDITORIAL" = success && test "$ENTRY_FLOW" = success && test "$FULL_ENTRY" = success
+          test "$BUILD" = success && test "$STARTUP" = success && test "$VISUAL" = success && test "$READING" = success && test "$COMPATIBILITY" = success && test "$AUDIT" = success && test "$RECOVERY" = success && test "$EDITORIAL" = success && test "$ENTRY_FLOW" = success && test "$FULL_ENTRY" = success && test "$ENTRY_OVERLAP" = success
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         if: needs.plan.outputs.tier == 'full'
         with:
@@ -454,6 +488,10 @@ jobs:
         env:
           CI_EXPECTED_INVENTORY: ${{ needs.build.outputs.inventory }}
         run: node scripts/ci-full-entry-report.mjs
+      - if: needs.plan.outputs.tier == 'full'
+        env:
+          CI_EXPECTED_INVENTORY: ${{ needs.build.outputs.inventory }}
+        run: node scripts/ci-full-entry-overlap-report.mjs
       - if: needs.plan.outputs.tier == 'full'
         run: |
           python3 -m venv "$RUNNER_TEMP/visual-diff"
