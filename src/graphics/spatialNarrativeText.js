@@ -21,6 +21,7 @@ import {sculptedPose,cinematicPose} from './sculptedFlow.js';
 import {stageHandoff,stageOffset} from './stageHandoff.js';
 import {hybridPortraitFrame,hybridPortraitType} from './hybridPortraitType.js';
 import {portraitReadabilityEnabled,portraitHandoff,portraitReadingFrame} from './portraitReadability.js';
+import {finaleReadabilityEnabled,readableGlyphFinish} from './finaleReadability.js';
 import {sceneMotion,readingFrame,convergenceReadingFrame,convergenceContrastEnabled,sceneHandoff,readingTilt,readingFitScale} from './scenePresence.js';
 import {createContinuousTitle,transitionWindows} from './continuousTitle.js';
 
@@ -72,6 +73,7 @@ export function createSpatialNarrativeText(scene,onReady,{rail=null,world=false,
    }cursor-=titleSize*1.14;}
   cursor-=.027;const gs=[];for(const line of bodyLines){const g=livingGeo(line,bodySize,.07,0),b=g.boundingBox;g.translate(-.49-b.min.x,cursor-b.max.y,0);gs.push(g);cursor-=bodySize*1.30;}
   const body=flowMesh(gs,0xc2d9d1);body.name='body';group.add(body);
+  if(presenceType&&typeof location!=='undefined'&&finaleReadabilityEnabled(location.search))for(const [role,m] of [['headline',headline],['body',body]]){if(!m.material.isMeshStandardMaterial)continue;const finish=readableGlyphFinish(role);m.material.color.setHex(finish.color);m.material.emissive.setHex(finish.emissive);m.material.emissiveIntensity=finish.intensity;}
   if(card.name==='ORIGIN'&&typeof location!=='undefined'&&originTitleHandoff(location.search))for(const m of group.children){m.material.alphaHash=true;m.material.transparent=false;m.material.depthWrite=true;}
   if(visibleRibbon)for(const m of group.children)m.layers.enable(29);
   group.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(group),center=box.getCenter(V()),size=box.getSize(V());
