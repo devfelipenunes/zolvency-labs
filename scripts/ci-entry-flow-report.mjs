@@ -1,0 +1,13 @@
+import {readFile,writeFile,appendFile} from 'node:fs/promises';import assert from 'node:assert/strict';
+const root='ci-results',out='artifacts/quality',inventory=process.env.CI_EXPECTED_INVENTORY;assert.match(inventory??'',/^[a-f0-9]{64}$/);
+const median=a=>{assert.ok(a.length&&a.every(Number.isFinite));return [...a].sort((x,y)=>x-y)[Math.floor(a.length/2)];};
+const rows=[];for(const network of ['local','limited'])for(const pilot of ['control','flow','network','combined']){
+ const label=pilot==='control'?'startup-'+network+'-release':'entry-'+network+'-'+pilot,dir=root+'/ci-result-'+label,stamp=JSON.parse(await readFile(dir+'/build-provenance.json','utf8'));assert.equal(stamp.inventorySha256,inventory);assert.equal(stamp.commit,process.env.GITHUB_SHA);assert.equal(stamp.run,process.env.GITHUB_RUN_ID);
+ const samples=JSON.parse(await readFile(dir+'/summary.json','utf8'));assert.equal(samples.length,3);
+ for(const s of samples){assert.equal(s.entryPilot,pilot);assert.equal(s.network,network);assert.equal(s.final.live,'true');assert.equal(s.quantumVariant,'meshopt');assert.ok(s.completed&&s.openingRequests<=1&&s.entrySweep.rows.length===13);assert.deepEqual(s.errors,[]);}
+ rows.push({network,pilot,readyMs:median(samples.map(s=>s.firstLiveMs)),layoutReads:median(samples.map(s=>s.entrySweep.layoutReads)),styleWrites:median(samples.map(s=>s.entrySweep.styleWrites)),frames:median(samples.map(s=>s.entrySweep.frames)),longTasks:median(samples.map(s=>s.longTasks)),openingReused:samples.filter(s=>s.openingPrefetch==='reused').length,jsBytes:median(samples.map(s=>s.readyScriptTransferBytes)),modelBytes:median(samples.map(s=>s.modelTransferBytes))});
+}
+for(const row of rows){const base=rows.find(r=>r.network===row.network&&r.pilot==='control');row.readyDeltaPercent=100*(row.readyMs/base.readyMs-1);}
+const note='No automatic promotion. Reduced layout reads are instrumentation evidence, not physical FPS. Network timing is software Chromium with cold cache; require consistent medians and visual review. All configurations preserve full readiness and original camera coordinates.';
+await writeFile(out+'/entry-flow.json',JSON.stringify({rows,note},null,2));
+const md=['','## Entry flow and network experiments','| Network | Pilot | Ready | Layout reads | Style writes | Long tasks | Prefetch reused |','| --- | --- | ---: | ---: | ---: | ---: | ---: |',...rows.map(r=>'| '+r.network+' | '+r.pilot+' | '+(r.readyMs/1000).toFixed(2)+' s | '+r.layoutReads+' | '+r.styleWrites+' | '+r.longTasks+' | '+r.openingReused+'/3 |'),' ',note,''].join('\n');await appendFile(out+'/report.md',md);if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,md);console.log('CI_ENTRY_FLOW',JSON.stringify(rows));
