@@ -2,7 +2,6 @@ name: Shared build and qualification
 on:
   pull_request:
     branches: [main, 'preview/**', 'ci/**']
-    paths: ['src/**','public/**','assets/**','scripts/**','tests/**','package*.json','vite.config.*','.github/workflows/ci-shared-qualification.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,7 +9,42 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tier: ${{ steps.classify.outputs.tier }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - id: classify
+        run: node scripts/ci-qualification-plan.mjs
+  quick:
+    needs: plan
+    if: needs.plan.outputs.tier == 'quick'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: |
+          if test -f package-lock.json; then npm ci --no-audit --no-fund; else npm install --package-lock --no-audit --no-fund; fi
+      - run: npm test
   build:
+    needs: plan
+    if: needs.plan.outputs.tier == 'full'
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -24,6 +58,20 @@ jobs:
         with:
           path: ~/.npm
           key: npm-producer-${{ runner.os }}-node22-${{ hashFiles('package*.json','scripts/r135-quantum-variants.mjs') }}
+      # One-time recovery of the reviewed R194 distribution lock. Remove after committing the lockfile.
+      - id: lock_present
+        run: |
+          if test -f package-lock.json; then echo 'present=true' >> "$GITHUB_OUTPUT"; else echo 'present=false' >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: github.head_ref == 'ci/r201-r206-tiered-qualification' && steps.lock_present.outputs.present == 'false'
+        with:
+          name: ci-distribution
+          run-id: 46572477768
+          github-token: ${{ github.token }}
+          path: lock-review
+      - name: Verify reviewed lock and recover exact bytes
+        if: github.head_ref == 'ci/r201-r206-tiered-qualification' && steps.lock_present.outputs.present == 'false'
+        run: node scripts/ci-review-lock.mjs
       - name: Resolve dependencies once (share exact generated lock)
         run: |
           if test -f package-lock.json; then npm ci --no-audit --no-fund; else npm install --package-lock --no-audit --no-fund; fi
@@ -185,7 +233,7 @@ jobs:
           path: artifacts/browser-compatibility/
   qualification:
     if: always()
-    needs: [build, startup, visual, reading, compatibility]
+    needs: [plan, quick, build, startup, visual, reading, compatibility]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -194,12 +242,22 @@ jobs:
           persist-credentials: false
       - name: Require all qualification jobs
         env:
+          PLAN: ${{ needs.plan.result }}
+          TIER: ${{ needs.plan.outputs.tier }}
+          QUICK: ${{ needs.quick.result }}
           BUILD: ${{ needs.build.result }}
           STARTUP: ${{ needs.startup.result }}
           VISUAL: ${{ needs.visual.result }}
           READING: ${{ needs.reading.result }}
           COMPATIBILITY: ${{ needs.compatibility.result }}
         run: |
+          test "$PLAN" = success
+          if test "$TIER" = quick; then
+            test "$QUICK" = success
+            echo 'Quick qualification passed (unit tests only; not a release approval).' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          test "$TIER" = full
           {
             echo '## Shared distribution qualification'
             echo '| Gate | Result |'
@@ -213,16 +271,21 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           test "$BUILD" = success && test "$STARTUP" = success && test "$VISUAL" = success && test "$READING" = success && test "$COMPATIBILITY" = success
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.plan.outputs.tier == 'full'
         with:
           pattern: ci-result-*
           path: ci-results
-      - run: node scripts/ci-quality-report.mjs
-      - run: |
+      - if: needs.plan.outputs.tier == 'full'
+        run: node scripts/ci-quality-report.mjs
+      - if: needs.plan.outputs.tier == 'full'
+        run: node scripts/ci-history-comparison.mjs
+      - if: needs.plan.outputs.tier == 'full'
+        run: |
           python3 -m venv "$RUNNER_TEMP/visual-diff"
           "$RUNNER_TEMP/visual-diff/bin/pip" install --disable-pip-version-check Pillow==11.3.0
           "$RUNNER_TEMP/visual-diff/bin/python" scripts/ci-visual-diff.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
+        if: always() && needs.plan.outputs.tier == 'full'
         with:
           name: ci-quality-dashboard
           path: artifacts/quality/
