@@ -278,6 +278,8 @@ jobs:
       - if: needs.plan.outputs.tier == 'full'
         run: node scripts/ci-quality-report.mjs
       - if: needs.plan.outputs.tier == 'full'
+        run: node scripts/ci-history-comparison.mjs
+      - if: needs.plan.outputs.tier == 'full'
         run: |
           python3 -m venv "$RUNNER_TEMP/visual-diff"
           "$RUNNER_TEMP/visual-diff/bin/pip" install --disable-pip-version-check Pillow==11.3.0
