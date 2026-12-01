@@ -1,4 +1,4 @@
-name: Hybrid experience foundation
+name: R124 integrated cinematic qualification
 on:
   pull_request:
     branches: [preview/r119-intent-prefetch, preview/r111-idle-opening-prefetch, preview/r110-entry-first-preflight, preview/r109-threshold-choreography, preview/r108-performance-recovery, preview/r99-11-14-spatial-continuity, preview/r99-4-9-continuity, preview/r99-continuous-cinematic-handoff, preview/r96-r97-editorial-identity, preview/r95-r101-hybrid-foundation, preview/r94-immersive-roadmap, preview/r88-integrated-candidate, main]
@@ -14,10 +14,19 @@ jobs:
         include:
           - live: '0'
             width: 'all'
+            variant: candidate
           - live: '1'
             width: '390'
+            variant: candidate
+          - live: '1'
+            width: '390'
+            variant: control
           - live: '1'
             width: '1280'
+            variant: candidate
+          - live: '1'
+            width: '1280'
+            variant: control
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -35,12 +44,13 @@ jobs:
         env:
           HYBRID_LIVE: ${{ matrix.live }}
           HYBRID_LIVE_WIDTH: ${{ matrix.width }}
+          HYBRID_VISUAL_VARIANT: ${{ matrix.variant }}
       - run: node scripts/r106-editorial-budget.mjs
         if: matrix.live == '0'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: hybrid-handoff-${{ matrix.width }}
+          name: r124-${{ matrix.width }}-${{ matrix.variant }}
           path: |
             artifacts/hybrid/
             artifacts/editorial-budget/
