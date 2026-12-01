@@ -189,3 +189,10 @@
 @media(max-width:719px){.hybrid-facility[data-visible="true"][data-reading="true"] #stage[data-origin-interactive="true"]{visibility:visible}.hybrid-facility[data-reading="true"]:has(#stage[data-origin-interactive="true"]) #story{background:transparent}.hybrid-page[data-entrance="cinema"] .hybrid-facility[data-reading="true"]:has(#stage[data-origin-interactive="true"]) #story>.chapter:first-child::before{opacity:0}}
 
 @media(max-width:719px){.hybrid-page:has(.hybrid-facility[data-reading="true"] #stage[data-origin-interactive="true"]) .hybrid-portal{background:transparent}.hybrid-page:has(.hybrid-facility[data-reading="true"] #stage[data-origin-interactive="true"]) .hybrid-portal .hybrid-entry-cover{opacity:var(--entry-cover,1)}.hybrid-facility[data-reading="true"] #stage[data-origin-interactive="true"]>canvas:not(#three-scene){visibility:hidden}}
+
+/* V1: keep fixed controls clear of notches and browser safe areas. */
+.hybrid-facility-actions{top:max(20px,env(safe-area-inset-top));left:max(var(--gutter),env(safe-area-inset-left));max-width:calc(100% - max(130px,env(safe-area-inset-right) + 112px))}
+.hybrid-facility-actions a,.hybrid-facility-actions button{min-height:44px;display:inline-flex;align-items:center;box-sizing:border-box}
+.hybrid-editorial :is(a,button):focus-visible,.hybrid-facility-actions :focus-visible{outline-offset:3px}
+.hybrid-research:focus-visible,.hybrid-work:focus-visible{outline:2px solid #c0e8ce;outline-offset:-4px}
+@media(max-width:720px){.hybrid-nav>div a{display:inline-flex;align-items:center;min-height:44px}.hybrid-portal-copy .hybrid-secondary{display:inline-flex;align-items:center;min-height:44px}}
