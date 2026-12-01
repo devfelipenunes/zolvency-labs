@@ -230,8 +230,11 @@ export async function createThreeScene(host,onLost){
     await tick();status('assets',roots.size,facility.length);
    }
    closeEarlyOrigin();mark('assetsWait',start);const environmentStart=performance.now();status('environment',0,1);await Promise.all([environmentReady,document.fonts?.ready]);check();
+   const fontWaitStart=performance.now();
    while(narrativeText&&!narrativeText.ready()){check();await tick();}
-    if(flow3d){narrativeText?.prebuild(mobile);host.dataset.flowTypePrepared=String(narrativeText?.stats().entries??0);check();}
+   const fontWaitMs=performance.now()-fontWaitStart,typeBuildStart=performance.now(),beforeType=narrativeText?.stats()??null;
+   if(flow3d){narrativeText?.prebuild(mobile);host.dataset.flowTypePrepared=String(narrativeText?.stats().entries??0);check();}
+   host.dataset.textPreparation=JSON.stringify({fontWaitMs,prebuildMs:performance.now()-typeBuildStart,flow3d,before:beforeType,after:narrativeText?.stats()??null});
    mark('environmentAndType',environmentStart);status('environment',1,1);
     // Explicit wall experiment prepares endpoints before release. Ordinary visits use the audited optical splice.
     if(useWallCut&&wallCut&&!wallCut.ready(mobile)){allVisible();scene.updateMatrixWorld(true);while(!wallCut.ready(mobile)){check();for(let i=0;i<8&&!wallCut.ready(mobile);i++)wallCut.prepareStep(mobile);await tick();}}
