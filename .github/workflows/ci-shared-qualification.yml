@@ -391,6 +391,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/visual-diff"
           "$RUNNER_TEMP/visual-diff/bin/pip" install --disable-pip-version-check Pillow==11.3.0
           "$RUNNER_TEMP/visual-diff/bin/python" scripts/ci-visual-diff.py
+          CI_VISUAL_COMBINED=1 "$RUNNER_TEMP/visual-diff/bin/python" scripts/ci-visual-diff.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always() && needs.plan.outputs.tier == 'full'
         with:
