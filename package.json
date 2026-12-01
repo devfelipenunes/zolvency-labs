@@ -22,7 +22,8 @@
     "facility:offline": "node scripts/prepare-facility.mjs --offline",
     "dev:canvas": "vite --host 127.0.0.1 --open /?renderer=canvas",
     "pacing:prepare": "node scripts/prepare-pacing.mjs",
-    "type:prepare": "node scripts/prepare-r68-font.mjs"
+    "type:prepare": "node scripts/prepare-r68-font.mjs",
+    "pretest": "npm run pacing:prepare"
   },
   "engines": {
     "node": ">=22.12.0 <23"
