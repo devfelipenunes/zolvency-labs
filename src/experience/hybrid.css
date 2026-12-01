@@ -196,3 +196,10 @@
 .hybrid-editorial :is(a,button):focus-visible,.hybrid-facility-actions :focus-visible{outline-offset:3px}
 .hybrid-research:focus-visible,.hybrid-work:focus-visible{outline:2px solid #c0e8ce;outline-offset:-4px}
 @media(max-width:720px){.hybrid-nav>div a{display:inline-flex;align-items:center;min-height:44px}.hybrid-portal-copy .hybrid-secondary{display:inline-flex;align-items:center;min-height:44px}}
+
+/* V1 entry seam: opacity and spatial motion share the same readiness clock.
+   The settled authored transforms and scroll coordinates are unchanged. */
+.hybrid-page[data-entrance="cinema"][data-entry-seam="candidate"] .hybrid-portal[data-live="true"]{--entry-reveal:calc(var(--ready-mix,0) * (1 - var(--entry-copy,1)))}
+.hybrid-page[data-entrance="cinema"][data-entry-seam="candidate"] .hybrid-portal[data-live="true"] .hybrid-portal-heading{transform:translateY(calc(-24px * var(--entry-reveal,0))) scale(calc(1 + .035 * var(--entry-reveal,0)))}
+.hybrid-page[data-entrance="cinema"][data-entry-seam="candidate"] .hybrid-portal[data-live="true"] .hybrid-portal-copy{transform:translateY(calc(12px * var(--entry-reveal,0)))}
+@media(prefers-reduced-motion:reduce){.hybrid-page[data-entrance="cinema"][data-entry-seam="candidate"] .hybrid-portal[data-live="true"] :is(.hybrid-portal-heading,.hybrid-portal-copy){transform:none!important}}
