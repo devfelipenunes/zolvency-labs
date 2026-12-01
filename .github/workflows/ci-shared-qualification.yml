@@ -373,6 +373,7 @@ jobs:
       - run: git diff --exit-code -- package-lock.json && node scripts/ci-verify-package.mjs && npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: node scripts/ci-full-site-entry.mjs
+      - run: node scripts/ci-full-entry-repeat.mjs
       - run: cp ci-input/build.json artifacts/full-site-entry/build-provenance.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
