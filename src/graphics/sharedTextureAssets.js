@@ -1,0 +1,2 @@
+export function sharedTextureEnabled(search='',mobile=false){const q=new URLSearchParams(search);return mobile&&q.get('hybrid')==='1'&&q.get('shared-textures')==='candidate'&&q.get('hybrid-perf')!=='control';}
+export function sharedTextureModel(manifest,source){const row=manifest?.version===1&&Array.isArray(manifest.models)?manifest.models.find(r=>r.source===source):null;return row&&/^[a-f0-9]{64}$/.test(row.sha256)&&row.file==='shared-model-'+row.sha256+'.glb'?row.file:null;}
