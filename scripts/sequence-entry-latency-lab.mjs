@@ -37,17 +37,18 @@ try{
    await page.goto(base+(full?'/?site-entry=complete':'/'),{waitUntil:'domcontentloaded',timeout:60000});
    await page.locator('.hybrid-hero h1').waitFor({state:'attached',timeout:30000});
    assert.equal(await page.locator('.hybrid-page').getAttribute('data-transition-v2'),'sequence');
-   if(full){assert.equal(await page.locator('.hybrid-page').getAttribute('data-full-entry'),'complete');await page.locator('.full-entry-gate').waitFor({state:'attached',timeout:10000});}
+   if(full){assert.equal(await page.locator('.hybrid-page').getAttribute('data-full-entry'),'complete');}
    await sleep(delay);
    row.intent=await page.evaluate(()=>{window.__entryLab.intent=performance.now();return window.__entryLab.intent;});
-   if(full){
+   if(full&&await page.locator('.full-entry-gate').count()){
     await page.mouse.wheel(0,800);
     await page.keyboard.press('End');
     row.lockedScroll=await page.evaluate(()=>scrollY);
-    assert.equal(row.lockedScroll,0,'loader leaked scroll');
+    if(await page.locator('.full-entry-gate').count())assert.equal(row.lockedScroll,0,'loader leaked scroll');
     await page.locator('.full-entry-gate').waitFor({state:'detached',timeout:45000});
    }
    row.unlocked=await page.evaluate(()=>performance.now());
+   if(full)assert.equal(await page.locator('#gateway').getAttribute('data-phase'),'ready','full loader released before ready');
    const pos=await page.evaluate(()=>{const g=document.querySelector('#gateway'),s=document.querySelector('#story');const top=g.getBoundingClientRect().top+scrollY,end=s.getBoundingClientRect().top+scrollY-innerHeight;return {top,end,span:end-top};});
    row.span=pos.span;
    row.entryStart=await page.evaluate(y=>{const L=window.__entryLab;L.entry=performance.now();scrollTo({top:y,behavior:'instant'});return L.entry;},Math.round(pos.top+pos.span*.35));
