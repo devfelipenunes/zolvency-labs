@@ -1,0 +1,62 @@
+name: Sequence reverse return
+on:
+  push:
+    branches: ['ci/sequence-reverse-return']
+permissions:
+  contents: read
+concurrency:
+  group: sequence-reverse-return-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run facility:stage
+      - run: node scripts/r135-quantum-variants.mjs && node scripts/r149-verify-derived.mjs
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sequence-reverse-return-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+  compare:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390, 1280]
+        network: [local, limited]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: sequence-reverse-return-dist
+          path: dist/
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/sequence-reverse-return.mjs
+        env:
+          ENTRY_WIDTH: ${{ matrix.width }}
+          ENTRY_NETWORK: ${{ matrix.network }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sequence-reverse-return-${{ matrix.width }}-${{ matrix.network }}
+          path: artifacts/sequence-reverse-return/
+          if-no-files-found: warn
+          retention-days: 14
