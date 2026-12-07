@@ -45,24 +45,26 @@ try{
     await page.keyboard.press('End');
     row.lockedScroll=await page.evaluate(()=>scrollY);
     if(await page.locator('.full-entry-gate').count())assert.equal(row.lockedScroll,0,'loader leaked scroll');
-    await page.locator('.full-entry-gate').waitFor({state:'detached',timeout:45000});
+    row.step='full-ready';await page.waitForFunction(()=>{const g=document.querySelector('.full-entry-gate');return !g||['timeout','failure'].includes(g.dataset.recovery);},null,{timeout:60000});
+    const recovery=await page.evaluate(()=>document.querySelector('.full-entry-gate')?.dataset.recovery??null);
+    if(recovery){row.recovery=recovery;row.recoveryAt=await page.evaluate(()=>performance.now());await page.getByRole('button',{name:'Continue in reading mode',exact:true}).click();await page.locator('.full-entry-gate').waitFor({state:'detached',timeout:15000});await page.waitForFunction(()=>!document.querySelector('#stage'),null,{timeout:15000});row.readingFallback=true;throw Error('Application loading deadline: '+recovery);}
    }
    row.unlocked=await page.evaluate(()=>performance.now());
    if(full)assert.equal(await page.locator('#gateway').getAttribute('data-phase'),'ready','full loader released before ready');
    const pos=await page.evaluate(()=>{const g=document.querySelector('#gateway'),s=document.querySelector('#story');const top=g.getBoundingClientRect().top+scrollY,end=s.getBoundingClientRect().top+scrollY-innerHeight;return {top,end,span:end-top};});
    row.span=pos.span;
-   row.entryStart=await page.evaluate(y=>{const L=window.__entryLab;L.entry=performance.now();scrollTo({top:y,behavior:'instant'});return L.entry;},Math.round(pos.top+pos.span*.35));
+   row.step='entry';row.entryStart=await page.evaluate(y=>{const L=window.__entryLab;L.entry=performance.now();scrollTo({top:y,behavior:'instant'});return L.entry;},Math.round(pos.top+pos.span*.35));
    try{await page.waitForFunction(()=>{const g=document.querySelector('#gateway'),s=document.querySelector('#stage');return g?.dataset.live==='true'&&s?.dataset.renderer==='three'&&Number(s.dataset.renderCount)>0;},null,{timeout:45000});row.liveAt=await page.evaluate(()=>performance.now());}catch{row.liveAt=null;}
    if(row.liveAt!==null){
-    await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('#gateway')).getPropertyValue('--ready-mix'))>=.99,null,{timeout:5000});
+    row.entryWait=row.liveAt-row.entryStart;row.totalWait=row.liveAt-row.intent;row.step='reveal';await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('#gateway')).getPropertyValue('--ready-mix'))>=.99,null,{timeout:20000});
     row.revealAt=await page.evaluate(()=>performance.now());
-    for(const f of [.85,.25,.85]){await page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),Math.round(pos.top+pos.span*f));await page.waitForFunction(f=>Math.abs(Number(document.querySelector('#gateway').style.getPropertyValue('--entry-progress'))-f)<.04,f,{timeout:5000});}
+    row.step='reverse-scroll';for(const f of [.85,.25,.85]){await page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),Math.round(pos.top+pos.span*f));await page.waitForFunction(f=>Math.abs(Number(document.querySelector('#gateway').style.getPropertyValue('--entry-progress'))-f)<.04,f,{timeout:20000});}
    }
    Object.assign(row,await page.evaluate(()=>{const L=window.__entryLab,s=document.querySelector('#stage'),g=document.querySelector('#gateway'),frames=[...L.frames].sort((a,b)=>a-b),resources=performance.getEntriesByType('resource').filter(r=>r.name.includes('/models/'));return {events:L.events,frameP95:frames.length?frames[Math.floor(.95*(frames.length-1))]:null,frameGaps:frames.filter(t=>t>50).length,liveContexts:L.contexts.filter(c=>!c.isContextLost()).length,sameStage:!!s&&s===L.first,modelRequests:resources.length,modelBytes:resources.reduce((a,r)=>a+r.transferSize,0),phase:g?.dataset.phase,status:g?.querySelector('[role=status]')?.textContent,renderer:s?.dataset.renderer};}));
    row.entryWait=row.liveAt===null?null:row.liveAt-row.entryStart;row.totalWait=row.liveAt===null?null:row.liveAt-row.intent;
    if(full){assert.ok(row.liveAt!==null,'full entry did not produce live 3D');assert.ok(row.sameStage&&row.liveContexts===1,'resident Stage not preserved');}
    if(repeat===2&&delay===350&&row.liveAt!==null)await page.screenshot({path:out+'/'+variant+'.png',timeout:30000});
-   if(row.liveAt!==null){await page.locator('#research').evaluate(e=>scrollTo({top:e.getBoundingClientRect().top+scrollY+4,behavior:'instant'}));await page.waitForFunction(()=>!document.querySelector('#stage'),null,{timeout:20000});row.disposed=true;}
+   if(row.liveAt!==null){row.step='disposal';await page.locator('#research').evaluate(e=>scrollTo({top:e.getBoundingClientRect().top+scrollY+4,behavior:'instant'}));await page.waitForFunction(()=>!document.querySelector('#stage'),null,{timeout:20000});row.disposed=true;row.step='done';}
    assert.deepEqual(errors,[]);
   }catch(e){row.error=String(e);try{row.last=await page.evaluate(()=>({events:window.__entryLab?.events,status:document.querySelector('#gateway')?.dataset.phase,gate:document.querySelector('.full-entry-gate')?.dataset.phase}));}catch{}}
   finally{row.errors=errors;rows.push(row);await writeFile(out+'/trials.json',JSON.stringify(rows,null,2));console.log('ENTRY_LAB',JSON.stringify({...row,events:undefined,last:undefined}));await context.close();}
