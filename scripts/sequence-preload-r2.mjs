@@ -31,7 +31,7 @@ try{
    for(const visit of (['two','four'].includes(variant)?['cold','repeat']:['cold'])){
     const row={width,network,rep,order,variant,visit};errors.length=0;
     try{
-     await cdp.send('Network.setCacheDisabled',{cacheDisabled:visit==='cold'});
+     await cdp.send('Network.setCacheDisabled',{cacheDisabled:false});
      if(visit==='repeat')await page.reload({waitUntil:'domcontentloaded',timeout:60000});else await page.goto(base+root+flags,{waitUntil:'domcontentloaded',timeout:60000});
      await page.waitForFunction(()=>!document.querySelector('.full-entry-gate')&&document.querySelector('#gateway')?.dataset.live==='true',null,{timeout:45000});
      Object.assign(row,await page.evaluate(()=>{
@@ -53,6 +53,6 @@ try{
   }finally{await ctx.close();}
  }
  const summary=variants.flatMap(([variant])=>['cold','repeat'].map(visit=>{const a=rows.filter(r=>r.variant===variant&&r.visit===visit),good=a.filter(r=>!r.error);return {variant,visit,n:a.length,passed:good.length,medianUnlock:median(good.map(r=>r.unlockMs)),medianEntry:median(good.map(r=>r.entryMs)),medianBytes:median(good.map(r=>r.bytes)),phases:Object.fromEntries([...new Set(good.flatMap(r=>Object.keys(r.phases)))].map(k=>[k,median(good.map(r=>r.phases[k]))]))};}).filter(x=>x.n));
- await writeFile(out+'/summary.json',JSON.stringify({width,network,summary,limitation:'Software Chromium; full gate; repeat visit is not guaranteed cache hit. No physical GPU or production claims.'},null,2));console.log('PRELOAD_R2_SUMMARY',JSON.stringify(summary));
+ await writeFile(out+'/summary.json',JSON.stringify({width,network,summary,limitation:'Software Chromium; full gate; cold contexts start empty; repeat visit uses same context but is not guaranteed cache hit. No physical GPU or production claims.'},null,2));console.log('PRELOAD_R2_SUMMARY',JSON.stringify(summary));
  assert.equal(rows.length,3*(variants.length+2));assert.equal(rows.filter(r=>r.error).length,0);
 }finally{await browser?.close();server.kill();}
