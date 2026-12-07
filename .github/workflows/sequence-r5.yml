@@ -36,6 +36,7 @@ jobs:
       fail-fast: false
       matrix:
         variant: [control, candidate]
+        delay: [15000, 25000]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,10 +52,11 @@ jobs:
       - run: node scripts/sequence-r5.mjs
         env:
           PREVIEW_VARIANT: ${{ matrix.variant }}
+          QUANTUM_DELAY: ${{ matrix.delay }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sequence-r5-${{ matrix.variant }}
+          name: sequence-r5-${{ matrix.variant }}-${{ matrix.delay }}
           path: artifacts/sequence-r5/
           if-no-files-found: warn
           retention-days: 14
