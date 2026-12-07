@@ -35,7 +35,7 @@ try{
      row.step='navigation';if(visit==='repeat')await page.goto('about:blank',{waitUntil:'domcontentloaded'});await page.goto(base+root+flags,{waitUntil:'domcontentloaded',timeout:60000});
      assert.equal(await page.evaluate(()=>scrollY),0,'new homepage navigation must start at top');row.step='full-ready';
      await page.waitForFunction(()=>{const gate=document.querySelector('.full-entry-gate');return (!gate&&document.querySelector('#gateway')?.dataset.live==='true')||gate?.dataset.recovery==='timeout'||gate?.dataset.recovery==='failure';},null,{timeout:60000});
-     const recovery=await page.locator('.full-entry-gate').getAttribute('data-recovery',{timeout:1000}).catch(()=>null);
+     const recovery=await page.evaluate(()=>document.querySelector('.full-entry-gate')?.dataset.recovery??null);
      if(recovery){row.recovery=recovery;row.recoveryAt=await page.evaluate(()=>performance.now());await page.getByRole('button',{name:'Continue in reading mode',exact:true}).click();await page.locator('.full-entry-gate').waitFor({state:'detached',timeout:15000});await page.waitForFunction(()=>!document.querySelector('#stage'),null,{timeout:15000});row.readingFallback=true;throw Error('Full preparation did not finish within application deadline: '+recovery);}
      row.step='ready-evidence';
      Object.assign(row,await page.evaluate(()=>{
