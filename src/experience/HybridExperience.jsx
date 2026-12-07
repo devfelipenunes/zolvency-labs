@@ -1,5 +1,5 @@
 import fullEntryWordmark from '../../public/brand/zolvency.svg?inline';
-import {fullSiteEntryAllowed,fullEntryReady,fullEntryDeadlineMs} from './fullSiteEntry.js';
+import {fullSiteEntryAllowed,fullEntryReady,fullEntryDeadlineMs,adaptiveSiteEntry,adaptiveEntryBudgetMs} from './fullSiteEntry.js';
 import {entryFlowEnabled,entrySeamEnabled,createEntryBounds,writeChanged} from './entryFlow.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {useScrollStory} from '../useScrollStory.js';
@@ -52,6 +52,9 @@ export default function HybridExperience({Stage,SoundControl,DeviceCapture,mobil
  const [admitted,setAdmitted]=useState(false),[timedOut,setTimedOut]=useState(false),entryDialog=useRef(null);
  const [eager]=useState(()=>eagerSequenceAllowed({mode:v2,hash:location.hash,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,saveData:navigator.connection?.saveData,effectiveType:navigator.connection?.effectiveType}));
  const gate=fullEntry&&!admitted&&!light&&!reduced&&!flat;
+ const adaptiveEntry=fullEntry&&adaptiveSiteEntry(location.search);
+ const [budgetReleased,setBudgetReleased]=useState(false);
+ useEffect(()=>{if(!gate||!adaptiveEntry)return;const timer=setTimeout(()=>{setBudgetReleased(true);setAdmitted(true);},adaptiveEntryBudgetMs);return()=>clearTimeout(timer);},[gate,adaptiveEntry]);
  const enabled=(near||(fullEntry||eager)&&beforeResearch)&&!reduced&&!light&&!flat&&!timedOut,ready=enabled&&loading?.phase==='ready'&&!late;
  useEffect(()=>{if(fullEntry&&(fullEntryReady(loading,late)||reduced||flat||light))setAdmitted(true);},[fullEntry,loading,late,reduced,flat,light]);
  useEffect(()=>{if(!gate||loading?.phase==='error'||timedOut)return;const deadline=setTimeout(()=>setTimedOut(true),fullEntryDeadlineMs);return()=>clearTimeout(deadline);},[gate,timedOut,loading?.phase==='error']);
@@ -69,7 +72,7 @@ export default function HybridExperience({Stage,SoundControl,DeviceCapture,mobil
  useEffect(()=>{if(!enabled){setLoading(null);setLate(false);}},[enabled]);
  useEffect(()=>{if(!threshold&&progress<=.02&&late)setLate(false);},[progress,late,threshold]);
  useEffect(()=>{if(!threshold||!late)return;let frame=0,snapped=false;const retry=()=>{frame=0;const top=story.current?.getBoundingClientRect().top;if(!Number.isFinite(top)||top<innerHeight*.25)return;if(!seam){setLate(false);return;}const stage=facility.current?.querySelector('#stage');if(entrance&&!snapped&&stage&&controller.current){snapped=true;controller.current({progress:latestProgress.current,reduced:false},true);}if(presentationReady({rendered:Number(stage?.dataset.progress),target:latestProgress.current,narrativeReady:stage?.dataset.narrativeReady==='true',submitted:Number(stage?.dataset.renderCount)>0})){setLate(false);return;}frame=requestAnimationFrame(retry);};const schedule=()=>{if(!frame)frame=requestAnimationFrame(retry);};addEventListener('scroll',schedule,{passive:true});schedule();return()=>{cancelAnimationFrame(frame);removeEventListener('scroll',schedule);};},[threshold,late,seam,entrance,latestProgress]);
- return <><div className="hybrid-page" inert={gate?true:undefined} data-full-entry={fullEntry?"complete":"control"} data-hybrid="true" data-transition-v2={v2} data-v2-resident={eager&&ready} data-entry-seam={entrance&&entrySeamEnabled(location.search)?"candidate":"control"} data-spatial-entry={spatialEntry} data-threshold={threshold?'choreographed':'control'} data-seam={seam?'stable':'control'} data-entrance={entrance?'cinema':'control'}>
+ return <><div className="hybrid-page" inert={gate?true:undefined} data-full-entry={adaptiveEntry?"adaptive":fullEntry?"complete":"control"} data-entry-budget-released={budgetReleased} data-hybrid="true" data-transition-v2={v2} data-v2-resident={eager&&ready} data-entry-seam={entrance&&entrySeamEnabled(location.search)?"candidate":"control"} data-spatial-entry={spatialEntry} data-threshold={threshold?'choreographed':'control'} data-seam={seam?'stable':'control'} data-entrance={entrance?'cinema':'control'}>
   <a className="hybrid-skip" href="#research">Skip immersive experience</a>
   <header className="hybrid-editorial hybrid-hero" id="top">
    <nav aria-label="Main navigation" className="hybrid-nav"><a href="#top" aria-label="Zolvency Labs home"><img src={import.meta.env.BASE_URL+'brand/zolvency.svg'} alt="Zolvency Labs" width="1707" height="210"/></a><div><a href="#gateway">Experience</a><a href="#research">Research</a><a href="#work">Our work</a></div></nav>
