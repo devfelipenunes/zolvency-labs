@@ -24,7 +24,7 @@ try{
     for(let i=0;i<3;i++){
      await page.locator('#story>.chapter:last-child').evaluate(e=>scrollTo({top:e.getBoundingClientRect().top+scrollY+20,behavior:'instant'}));
      await page.getByRole('button',{name:'Reading mode',exact:true}).click({timeout:30000});await page.waitForFunction(()=>!document.querySelector('#stage'),null,{timeout:30000});
-     const off=await report();assert.equal(off.stage,false);
+     await page.waitForFunction(()=>window.__contexts.every(c=>c.isContextLost()),null,{timeout:15000});const off=await report();assert.equal(off.stage,false);assert.equal(off.active,0,'explicit disposal must release all WebGL contexts');
      await page.locator('#gateway').evaluate(e=>scrollTo({top:e.getBoundingClientRect().top+scrollY,behavior:'instant'}));
      await page.locator('#gateway').getByRole('button',{name:'Enable 3D',exact:true}).click();
      await page.waitForFunction(()=>document.querySelector('#gateway')?.dataset.live==='true',null,{timeout:120000});
