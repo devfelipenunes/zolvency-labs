@@ -16,3 +16,8 @@ export function transitionV2Frame(mode,entry,cover,copy){
 export function eagerSequenceAllowed({mode,hash='',reduced=false,saveData=false,effectiveType=''}={}){
  return mode==='sequence'&&!reduced&&!saveData&&!['slow-2g','2g'].includes(effectiveType)&&(!hash||hash==='#top');
 }
+
+// Explicit reverse-return experiment: retain only a fully prepared engine, not a partially loaded scene.
+export function retainSequenceOnReturn(search='',{mode,eager=false,fullEntry=false,prepared=false}={}){
+ const q=new URLSearchParams(search);return mode==='sequence'&&q.get('hybrid')==='1'&&q.get('return-resident')==='candidate'&&q.get('hybrid-perf')!=='control'&&(eager||fullEntry)&&prepared===true;
+}
