@@ -16,7 +16,8 @@ try{
   const cdp=await context.newCDPSession(page);await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
   if(network==='limited')await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:150,downloadThroughput:200000,uploadThroughput:100000,connectionType:'cellular3g'});
   try{
-   await page.goto(base+'/?hybrid=1&release-preview=candidate&v1-preview=candidate&transition-v2=sequence&return-resident='+variant+(variant==='candidate'?'&site-entry=adaptive&release-adaptive=candidate&desktop-raster=candidate':''),{waitUntil:'domcontentloaded'});
+   await page.goto(base+'/',{waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>{const q=new URLSearchParams(location.search);return q.get('return-resident')==='candidate'&&q.get('site-entry')==='adaptive'&&q.get('release-adaptive')==='candidate'&&!q.has('desktop-raster');},null,{timeout:15000});
    await page.waitForFunction(()=>document.querySelector('#gateway')?.dataset.live==='true',null,{timeout:100000});
    await page.evaluate(()=>window.__originalStage=document.querySelector('#stage'));
    const go=async selector=>{await page.locator(selector).evaluate(e=>scrollTo({top:e.getBoundingClientRect().top+scrollY+20,behavior:'instant'}));};
