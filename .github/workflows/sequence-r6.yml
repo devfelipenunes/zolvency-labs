@@ -57,6 +57,11 @@ jobs:
         if: always() && matrix.network == 'local'
         env:
           ENTRY_WIDTH: ${{ matrix.width }}
+      - run: node scripts/sequence-integrated-return.mjs
+        if: always()
+        env:
+          ENTRY_WIDTH: ${{ matrix.width }}
+          ENTRY_NETWORK: ${{ matrix.network }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
