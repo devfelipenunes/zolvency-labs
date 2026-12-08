@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/**'
       - 'tests/**'
+      - 'docs/sequence-release-qualification.md'
       - 'scripts/sequence-closeout*'
       - '.github/workflows/sequence-closeout.yml'
   workflow_dispatch:
