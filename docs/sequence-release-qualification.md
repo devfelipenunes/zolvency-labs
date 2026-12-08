@@ -20,3 +20,9 @@ Baseline production: fbf493306e2aebd8b8024e436e1711bb51174ef5. PR #293 is the pr
 - P08: after gates and visual/device review, promote selected flags, run final qualification on exact merged SHA, deploy and verify production. Roll back to previous deployment or hybrid-perf=control; retain explicit feature controls.
 
 No claim of production speedup until deployment and verification.
+
+## Final scope selection (2026-12-08)
+- Single release PR #293 supersedes #288–#292 and #294; preserve their branches and CI evidence, do not merge the rejected experiments.
+- Ordinary homepage selects retained return, adaptive entry and mobile progressive preflight. Explicit site-entry choices and existing rollback routes remain available. The .75 desktop raster remains opt-in because visual/device equivalence is unapproved; keep the reference resolution by default. Meshopt remains selected; four-way concurrency and fast injected CSS are not promoted.
+- Prior integrated qualification 47958861425 passed 5/5. Closeout 47970757076 passed 14/16 matrix jobs and 100/100 reverse cycles (85 <100 ms). The two failures exposed live context retention on explicit reading-mode teardown. Fix forces context loss on adaptive/resident disposal; mobile requalification 147576560299 passed 3 teardown/recreate cycles, zero active contexts when off and exactly one when on.
+- Final closeout now exercises the actual default homepage. The exact latest commit must pass CI, visual/physical validation and release review before merging to main. Prior results are historical evidence, not approval of later commits. No automatic merge or production publication before gates.
