@@ -1,0 +1,100 @@
+name: Sequence final closeout R01-R09
+on:
+  push:
+    branches: ['ci/sequence-r6-integration']
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/sequence-closeout*'
+      - '.github/workflows/sequence-closeout.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sequence-closeout-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  R01-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run facility:stage
+      - run: node scripts/r135-quantum-variants.mjs && node scripts/r149-verify-derived.mjs
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: closeout-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+  qualification:
+    needs: R01-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {round: R02-loading, width: 390, network: local, script: sequence-adaptive-loader.mjs}
+          - {round: R02-loading, width: 1280, network: local, script: sequence-adaptive-loader.mjs}
+          - {round: R03-transition, width: 390, network: limited, script: sequence-closeout-quality.mjs, mode: transition}
+          - {round: R03-transition, width: 1280, network: local, script: sequence-closeout-quality.mjs, mode: transition}
+          - {round: R04-return, width: 390, network: local, script: sequence-closeout-return.mjs}
+          - {round: R04-return, width: 390, network: limited, script: sequence-closeout-return.mjs}
+          - {round: R04-return, width: 1280, network: local, script: sequence-closeout-return.mjs}
+          - {round: R04-return, width: 1280, network: limited, script: sequence-closeout-return.mjs}
+          - {round: R05-desktop, width: 1280, network: local, script: sequence-closeout-quality.mjs, mode: gpu}
+          - {round: R05-desktop, width: 1280, network: limited, script: sequence-closeout-quality.mjs, mode: gpu}
+          - {round: R06-mobile, width: 390, network: local, script: sequence-closeout-quality.mjs, mode: gpu}
+          - {round: R06-mobile, width: 390, network: limited, script: sequence-closeout-quality.mjs, mode: gpu}
+          - {round: R07-visual, width: 390, network: local, script: sequence-closeout-quality.mjs, mode: visual}
+          - {round: R07-visual, width: 1280, network: local, script: sequence-closeout-quality.mjs, mode: visual}
+          - {round: R08-stability, width: 390, network: local, script: sequence-closeout-stability.mjs}
+          - {round: R08-stability, width: 1280, network: local, script: sequence-closeout-stability.mjs}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: closeout-dist
+          path: dist/
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/${{ matrix.script }}
+        env:
+          ENTRY_WIDTH: ${{ matrix.width }}
+          ENTRY_NETWORK: ${{ matrix.network }}
+          CLOSEOUT_ROUND: ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: closeout-${{ matrix.round }}-${{ matrix.width }}-${{ matrix.network }}
+          path: |
+            artifacts/sequence-closeout/
+            artifacts/sequence-r6/
+          if-no-files-found: error
+          retention-days: 14
+  R09-consolidation-gate:
+    needs: [R01-build, qualification]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every automated qualification job
+        env:
+          BUILD: ${{ needs.R01-build.result }}
+          QUALIFICATION: ${{ needs.qualification.result }}
+        run: |
+          test "$BUILD" = success
+          test "$QUALIFICATION" = success
+          echo "Automated prerequisites passed. Visual, physical-device and exact release SHA review still required." >> "$GITHUB_STEP_SUMMARY"
+          echo "No production deployment is authorized by this gate alone." >> "$GITHUB_STEP_SUMMARY"
