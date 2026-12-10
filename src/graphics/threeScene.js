@@ -79,7 +79,7 @@ export async function createThreeScene(host,onLost,{signal}={}){
  // Load the diagnostic-only mechanical inspector before allocating GPU resources.
  const createMechanicalAudit=query.has('diagnostics')?(await import('./mechanicalAudit.js')).createMechanicalAudit:null;
  signal?.throwIfAborted();
- const renderer=new THREE.WebGLRenderer({antialias:!economic,alpha:false,powerPreference:'high-performance'});
+ const renderer=new THREE.WebGLRenderer({antialias:!economic||(cinematicTypeEnabled(location.search)&&(devicePixelRatio||1)<=1.5&&!navigator.connection?.saveData),alpha:false,powerPreference:'high-performance'});
  const recovery=hybridPerformance(location.search);const gpuBudget=mobileGpuBudget(query.get('mobile-gpu')??(recovery.gpu?'combined':null),mobileBudget);host.dataset.hybridPerf=JSON.stringify(recovery);host.dataset.mobileGpu=gpuBudget.name;host.dataset.mobileBaseScale=String(gpuBudget.scale);
  const transmissionScale={full:1,threequarter:.75,half:.5,quarter:.25}[query.get('transmission')];
  if(transmissionScale&&(query.get('experience')==='editorial'||mobileBudget))renderer.transmissionResolutionScale=transmissionScale;else if(mobileBudget)renderer.transmissionResolutionScale=gpuBudget.transmission;
