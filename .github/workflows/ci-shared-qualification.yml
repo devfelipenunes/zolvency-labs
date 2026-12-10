@@ -1,7 +1,7 @@
 name: Shared build and qualification
 on:
   pull_request:
-    branches: [main, 'preview/**', 'ci/**']
+    branches: [main, 'preview/**', 'ci/**', 'review/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -216,14 +216,14 @@ jobs:
           path: artifacts/hybrid/
   type_polish:
     needs: build
-    if: github.head_ref == 'review/type-polish-r01-r08' || github.ref_name == 'review/type-polish-r01-r08'
+    if: github.head_ref == 'review/type-polish-r01-r08' || github.ref_name == 'review/type-polish-r01-r08' || github.head_ref == 'review/cinematic-type-r13-r20' || github.ref_name == 'review/cinematic-type-r13-r20'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
         width: ['320', '390', '1440']
-        variant: [control, candidate, natural]
+        variant: [control, candidate, natural, cinematic]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
