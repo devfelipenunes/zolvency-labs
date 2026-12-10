@@ -9,7 +9,7 @@ REV='5026800714d07231937d92eb4cceabf06e05d74e'
 ROOT='https://raw.githubusercontent.com/google/fonts/'+REV+'/ofl/spacegrotesk/'
 def fetch(path):return urllib.request.urlopen(ROOT+urllib.parse.quote(path,safe='/'),timeout=60).read()
 raw=fetch('SpaceGrotesk[wght].ttf');license=fetch('OFL.txt');assert b'SIL OPEN FONT LICENSE' in license
-out=Path('artifacts/r67-font');out.mkdir(parents=True,exist_ok=True);(out/'OFL.txt').write_bytes(license)
+out=Path('artifacts/r67-font');out.mkdir(parents=True,exist_ok=True);(out/'OFL.txt').write_bytes(license);(out/'space-grotesk-variable.ttf').write_bytes(raw)
 class Pen(BasePen):
  def __init__(self,gs):super().__init__(gs);self.ops=[]
  def p(self,*pts):return ' '.join(str(round(v,3)) for pt in pts for v in pt)
