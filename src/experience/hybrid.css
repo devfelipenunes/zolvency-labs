@@ -214,3 +214,10 @@
 .full-entry-count{font:12px/1.4 ui-monospace,monospace;color:#a5c8b1}
 .full-entry-inner button{border:1px solid #789a82;background:transparent;color:#e7eee8;min-height:44px;padding:10px 16px;font:inherit;cursor:pointer}
 .full-entry-inner button:focus-visible{outline:2px solid #c0e8ce;outline-offset:3px}
+
+/* F01 — the same pinned font instances as the 3D glyph rig; legacy CSS remains a rollback. */
+@font-face{font-family:"Zolvency Shared";src:url('/models/fonts/space-grotesk-400.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Zolvency Shared";src:url('/models/fonts/space-grotesk-600.ttf') format('truetype');font-style:normal;font-weight:600;font-display:swap}
+html[data-type-polish="candidate"] .hybrid-page{font-family:"Zolvency Shared",Arial,Helvetica,sans-serif;font-weight:400}
+html[data-type-polish="candidate"] .hybrid-page :is(h1,h2,h3){font-family:"Zolvency Shared",Arial,Helvetica,sans-serif;font-weight:600;letter-spacing:normal}
+html[data-type-polish="candidate"] .hybrid-page .chapter .copy p{font-family:"Zolvency Shared",Arial,Helvetica,sans-serif;font-weight:400;letter-spacing:normal}

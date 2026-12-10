@@ -7,6 +7,8 @@ on:
       - 'tests/**'
       - 'docs/sequence-release-qualification.md'
       - 'scripts/sequence-closeout*'
+      - 'scripts/r67-font-art.py'
+      - 'scripts/prepare-r68-font.mjs'
       - '.github/workflows/sequence-closeout.yml'
   workflow_dispatch:
 permissions:
@@ -57,6 +59,8 @@ jobs:
           - {round: R06-mobile, width: 390, network: limited, script: sequence-closeout-quality.mjs, mode: gpu}
           - {round: R07-visual, width: 390, network: local, script: sequence-closeout-quality.mjs, mode: visual}
           - {round: R07-visual, width: 1280, network: local, script: sequence-closeout-quality.mjs, mode: visual}
+          - {round: F04-type-polish, width: 390, network: local, script: sequence-closeout-quality.mjs, mode: typography}
+          - {round: F04-type-polish, width: 1280, network: local, script: sequence-closeout-quality.mjs, mode: typography}
           - {round: R08-stability, width: 390, network: local, script: sequence-closeout-stability.mjs}
           - {round: R08-stability, width: 1280, network: local, script: sequence-closeout-stability.mjs}
     steps:

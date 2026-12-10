@@ -8,10 +8,11 @@ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','
 let browser;const rows=[],failures=[];
 const flags='?hybrid=1&release-preview=candidate&v1-preview=candidate&transition-v2=sequence';
 const candidate='&site-entry=adaptive&return-resident=candidate&release-adaptive=candidate&desktop-raster=candidate';
+const typeBase='&site-entry=adaptive&return-resident=candidate&release-adaptive=candidate';
 try{
  let up=false;for(let i=0;i<100;i++){try{if((await fetch(base)).ok){up=true;break;}}catch{}await new Promise(r=>setTimeout(r,250));}assert.ok(up);
  browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
- for(const variant of (round==='visual'||round==='gpu'?['reference','candidate']:['candidate'])){
+ for(const variant of (round==='visual'||round==='gpu'||round==='typography'?['reference','candidate']:['candidate'])){
   const context=await browser.newContext({viewport:{width,height:844},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile,reducedMotion:'no-preference'}),page=await context.newPage(),errors=[],failedRequests=[],losses=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400&&r.url().startsWith(base))failedRequests.push({url:r.url(),status:r.status()});});
   const cdp=await context.newCDPSession(page);await cdp.send('Network.enable');if(network==='limited')await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:150,downloadThroughput:200000,uploadThroughput:100000,connectionType:'cellular3g'});
@@ -19,9 +20,9 @@ try{
   const snapshot=()=>page.evaluate(()=>{const s=document.querySelector('#stage'),g=document.querySelector('#gateway'),f=document.querySelector('.hybrid-facility'),d=s?.dataset??{},l=window.__closeout;return {ms:performance.now(),phase:g?.dataset.phase,live:g?.dataset.live,reading:f?.dataset.reading,dormant:d.dormant,renderer:d.renderer,progress:Number(d.progress),target:Number(d.targetProgress),frames:Number(d.renderCount),cpu:Number(d.cpuFrameMs),gpu:d.gpuMs===''?null:Number(d.gpuMs),calls:Number(d.drawCalls),triangles:Number(d.triangles),pixelRatio:Number(d.pixelRatio),geometry:Number(d.geometryCount),textures:Number(d.textureCount),assets:Number(d.assets),fence:d.gpuPreflight,phases:JSON.parse(d.preflightPhases??'{}'),contexts:l.contexts.length,activeContexts:l.contexts.filter(c=>!c.isContextLost()).length,lost:l.lost,longTasks:l.longTasks.slice(),entry:Number(g?.style.getPropertyValue('--entry-progress')),canvas:s?.querySelector('canvas')?{width:s.querySelector('canvas').width,height:s.querySelector('canvas').height}:null};});
   const stable=()=>page.waitForFunction(()=>{const s=document.querySelector('#stage');return document.querySelector('#gateway')?.dataset.live==='true'&&s?.dataset.renderer==='three'&&Math.abs(Number(s.dataset.progress)-Number(s.dataset.targetProgress))<.01;},null,{timeout:90000});
   try{
-   await page.goto(base+'/'+flags+(variant==='candidate'?candidate:''),{waitUntil:'domcontentloaded'});
+   await page.goto(base+'/'+flags+(round==='typography'?typeBase+'&type-polish='+(variant==='candidate'?'candidate':'control'):(variant==='candidate'?candidate:'')),{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>document.querySelector('#gateway')?.dataset.live==='true',null,{timeout:120000});
-   const ready=await snapshot();assert.equal(ready.fence,'fenced');assert.equal(ready.assets,10);assert.equal(ready.activeContexts,1);
+   const ready=await snapshot();if(round==='typography'){const font=await page.evaluate(async()=>{await document.fonts.ready;return {family:getComputedStyle(document.querySelector('.hybrid-hero h1')).fontFamily,loaded:[...document.fonts].filter(f=>f.family.includes('Zolvency Shared')&&f.status==='loaded').map(f=>f.weight),polish:document.querySelector('#stage')?.dataset.typePolish};});assert.equal(font.polish,String(variant==='candidate'));if(variant==='candidate'){assert.match(font.family,/Zolvency Shared/);assert.ok(font.loaded.includes('600'));}console.log('TYPE_POLISH_FONT',JSON.stringify(font));}assert.equal(ready.fence,'fenced');assert.equal(ready.assets,10);assert.equal(ready.activeContexts,1);
    const samples=[];
    if(round==='transition'){
     for(const p of [.1,.3,.6,.95,.6,.3,.1]){
@@ -34,7 +35,7 @@ try{
     for(const index of [0,1,2,3,4,5,6,5,3,0]){
      const started=await page.locator('#story>.chapter').nth(index).evaluate(e=>{const t=performance.now();scrollTo({top:e.getBoundingClientRect().top+scrollY+40,behavior:'instant'});return t;});
      await page.waitForTimeout(100);await stable();const x=await snapshot();assert.equal(x.live,'true');assert.equal(x.reading,'false');assert.equal(x.activeContexts,1);samples.push({index,settleMs:x.ms-started,...x});
-     if(round==='visual'&&samples.length<=7)await page.screenshot({path:out+'/'+variant+'-chapter-'+index+'.png',timeout:120000});
+     if((round==='visual'||round==='typography')&&samples.length<=7)await page.screenshot({path:out+'/'+variant+'-chapter-'+index+'.png',timeout:120000});
     }
    }
    assert.deepEqual(errors,[]);assert.deepEqual(failedRequests,[]);assert.equal((await snapshot()).lost,0);

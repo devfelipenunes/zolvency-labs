@@ -21,6 +21,7 @@ class Pen(BasePen):
  def _endPath(self):pass
 for weight in [400,600]:
  f=instantiateVariableFont(TTFont(BytesIO(raw)),{'wght':weight},inplace=True);gs=f.getGlyphSet();cmap=f.getBestCmap();h=f['head'];glyphs={}
+ f.save(out/('space-grotesk-'+str(weight)+'.ttf'))
  for code in range(32,127):
   name=cmap[code];pen=Pen(gs);gs[name].draw(pen);advance,_=f['hmtx'][name];g=f['glyf'][name];g.recalcBounds(f['glyf'])
   glyphs[chr(code)]={'ha':advance,'x_min':getattr(g,'xMin',0),'x_max':getattr(g,'xMax',0),'o':' '.join(pen.ops)}
