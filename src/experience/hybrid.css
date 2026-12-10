@@ -214,3 +214,9 @@
 .full-entry-count{font:12px/1.4 ui-monospace,monospace;color:#a5c8b1}
 .full-entry-inner button{border:1px solid #789a82;background:transparent;color:#e7eee8;min-height:44px;padding:10px 16px;font:inherit;cursor:pointer}
 .full-entry-inner button:focus-visible{outline:2px solid #c0e8ce;outline-offset:3px}
+
+/* R01: same pinned Space Grotesk source as extruded narrative glyphs. */
+@font-face{font-family:ZolvencySpace;src:url('/models/fonts/space-grotesk-variable.ttf') format('truetype');font-weight:300 700;font-display:swap}
+.hybrid-page[data-type-polish="candidate"]{font-family:ZolvencySpace,Arial,sans-serif}
+.hybrid-page[data-type-polish="candidate"] .hybrid-editorial :is(h1,h2,h3){font-family:ZolvencySpace,Arial,sans-serif;font-weight:600;letter-spacing:-.035em}
+.hybrid-page[data-type-polish="candidate"] .hybrid-editorial p{font-family:ZolvencySpace,Arial,sans-serif;font-weight:400}
