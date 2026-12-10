@@ -1,3 +1,4 @@
+import {smoothPerfEnabled,visibleRayNodes} from './smoothPerformance.js';
 import {naturalTypeEnabled,naturalFinish,naturalFrame,naturalProfile} from './naturalType.js';
 import {typePolishEnabled,typePolishFinish,typePolishGeometry,typePolishFrame} from './typePolish.js';
 import {createGlyphTemplateCache} from './glyphTemplateCache.js';
@@ -34,6 +35,7 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 // One merged mesh per role keeps draw calls low. The editorial rig follows the shot,
 // with controlled perspective, depth and rotation; it is not a physical wall sign.
 export function createSpatialNarrativeText(scene,onReady,{rail=null,world=false,art=false,composition='default',brandOnly=false,reusePlacement=false,flow3d=false,livingType=false,glyphType=false,architectureType=false,selectedType=false,curvedType=false,spaceFont=false,gpuType=false,contactType=false,worldAll=false,continuousType=false,continuousAll=false,corridorType=false,auditCorridor=false,clearanceType=false,bridgeGpu=false,cinematicType=false,waveType=false,directedLayout=false,ribbonType=false,visibleRibbon=false,sculptedType=false,cinematicFlow=false,stageFlow=false,presenceType=false,typeFinish='mineral',holdPose=null}={}){
+ const smoothPerf=typeof location!=='undefined'&&smoothPerfEnabled(location.search);
  const polish=presenceType&&typeof location!=='undefined'&&typePolishEnabled(location.search),natural=polish&&naturalTypeEnabled(location.search);
  const finaleContrast=presenceType&&typeof location!=='undefined'&&convergenceContrastEnabled(location.search),baseFrame=finaleContrast?convergenceReadingFrame:readingFrame,originalFrameFor=presenceType&&typeof location!=='undefined'&&hybridPortraitType(location.search)?(index,aspect,x,y)=>hybridPortraitFrame(baseFrame,index,aspect,x,y):baseFrame,frameFor=(index,a,x,y)=>{const f=originalFrameFor(index,a,x,y);return polish?typePolishFrame(f,index,a):f;};
  let font=null,titleFont=null,bodyFont=null,logo=null,disposed=false,aspect=0,active=null,layoutMobile=null,builds=0,placementResets=0;const entries=new Map(),ray=new THREE.Raycaster();let continuous=[],glyphTemplates=null,glyphCacheStats=null;
@@ -126,10 +128,10 @@ export function createSpatialNarrativeText(scene,onReady,{rail=null,world=false,
   const height=frame?.halfHeight??.34,width=frame?.halfWidth??(aspect>1?.62:.80);
   const maxHalfW=Math.min(width,height*e.width/Math.max(.001,e.height)/aspect);
   const maxHalfH=Math.min(height,maxHalfW*aspect*e.height/Math.max(.001,e.width));
-  const direction=camera.getWorldDirection(V());let safe=Infinity;
+  const direction=camera.getWorldDirection(V()),rayNodes=smoothPerf?visibleRayNodes(roots):roots;let safe=Infinity;
   for(const [x,y] of [[0,0],[-1,-1],[1,-1],[-1,1],[1,1],[0,-1],[0,1]]){
    ray.setFromCamera(new THREE.Vector2(ndcX+x*maxHalfW*.96,ndcY+y*maxHalfH*.96),camera);ray.near=.075;ray.far=1;
-   const hit=ray.intersectObjects(roots,true).find(h=>{for(let o=h.object;o;o=o.parent)if(!o.visible)return false;const m=Array.isArray(h.object.material)?h.object.material[h.face?.materialIndex??0]:h.object.material;return (m?.transmission??0)>.05||!m?.transparent||(m?.opacity??0)>.45;});
+   const hit=ray.intersectObjects(rayNodes,!smoothPerf).find(h=>{for(let o=h.object;o;o=o.parent)if(!o.visible)return false;const m=Array.isArray(h.object.material)?h.object.material[h.face?.materialIndex??0]:h.object.material;return (m?.transmission??0)>.05||!m?.transparent||(m?.opacity??0)>.45;});
    if(hit)safe=Math.min(safe,hit.point.clone().sub(camera.position).dot(direction)-.035);
   }
   return safe;
@@ -211,7 +213,7 @@ export function createSpatialNarrativeText(scene,onReady,{rail=null,world=false,
   for(const m of group.children)m.position.sub(center);
   scene.add(group);const e={card,group,titleLines,bodyLines,roles:group.children.map(m=>m.name),height:size.y,width:size.x};entries.set(card.name,e);return e;
  }
- function prebuild(mobile){if(!flow3d)return;if(layoutMobile!==mobile){clear();layoutMobile=mobile;}const cache=typeof location!=='undefined'&&cinematicPilot(location.search,'glyph-cache',mobile)?createGlyphTemplateCache():null;glyphTemplates=cache;try{for(const card of cards)if(!entries.has(card.name))buildFlow(card,mobile);}finally{if(cache){const stats=cache.stats();if(stats.hits+stats.misses>0)glyphCacheStats=stats;cache.dispose();}glyphTemplates=null;}if(continuousType&&!ribbonType&&!continuous.length&&entries.size===cards.length){for(const w of transitionWindows){if(continuousAll||w.index===1)continuous.push(createContinuousTitle(entries.get(cards[w.index].name),entries.get(cards[w.index+1].name),scene,w.index,{corridor:corridorType,poseAt:p=>holdPose(p,mobile),audit:auditCorridor,clearance:clearanceType,gpuBridge:bridgeGpu,cinematic:cinematicType,guidedWave:waveType}));}}}
+ function prebuild(mobile){if(!flow3d)return;if(layoutMobile!==mobile){clear();layoutMobile=mobile;}const cache=typeof location!=='undefined'&&(smoothPerf||cinematicPilot(location.search,'glyph-cache',mobile))?createGlyphTemplateCache():null;glyphTemplates=cache;try{for(const card of cards)if(!entries.has(card.name))buildFlow(card,mobile);}finally{if(cache){const stats=cache.stats();if(stats.hits+stats.misses>0)glyphCacheStats=stats;cache.dispose();}glyphTemplates=null;}if(continuousType&&!ribbonType&&!continuous.length&&entries.size===cards.length){for(const w of transitionWindows){if(continuousAll||w.index===1)continuous.push(createContinuousTitle(entries.get(cards[w.index].name),entries.get(cards[w.index+1].name),scene,w.index,{corridor:corridorType,poseAt:p=>holdPose(p,mobile),audit:auditCorridor,clearance:clearanceType,gpuBridge:bridgeGpu,cinematic:cinematicType,guidedWave:waveType}));}}}
  function updateFlow(p,camera,mobile,a,mask,roots,seconds=null,ribbonIdle=0){
   if(layoutMobile!==mobile||entries.size!==cards.length)prebuild(mobile);
   if(glyphType)return updateGlyphFlow(p,camera,a,mask,mobile,roots,seconds,ribbonIdle);
