@@ -1,3 +1,4 @@
+import {smoothPerfEnabled} from '../graphics/smoothPerformance.js';
 import {typePolishEnabled} from '../graphics/typePolish.js';
 import fullEntryWordmark from '../../public/brand/zolvency.svg?inline';
 import {fullSiteEntryAllowed,fullEntryReady,fullEntryDeadlineMs,adaptiveSiteEntry,adaptiveEntryBudgetMs} from './fullSiteEntry.js';
@@ -65,9 +66,10 @@ export default function HybridExperience({Stage,SoundControl,DeviceCapture,mobil
  const entryError=timedOut||loading?.phase==='error';
  // Begin transfer as soon as the existing stage eligibility is true. Reuse the
  // same bounded opening record as the idle path; never initialize another GPU.
- useEffect(()=>{const connection=navigator.connection;if(!entrance||!intentOpeningAllowed({search:location.search,enabled,width:innerWidth,hidden:document.hidden,saveData:connection?.saveData,effectiveType:connection?.effectiveType}))return;
+ useEffect(()=>{const connection=navigator.connection,fast=smoothPerfEnabled(location.search),q=new URLSearchParams(location.search);if(fast&&!q.has('hybrid-intent-prefetch'))q.set('hybrid-intent-prefetch','candidate');if(!entrance||!intentOpeningAllowed({search:q.toString(),enabled,width:innerWidth,hidden:document.hidden,saveData:connection?.saveData,effectiveType:connection?.effectiveType}))return;
   openingPrefetch(import.meta.env.BASE_URL+'models/facility/hangar-low.glb',{priority:'high'});
-  return()=>cancelOpeningPrefetch();
+  if(fast&&!['3g','2g','slow-2g'].includes(connection?.effectiveType)&&q.get('hybrid-fonts')!=='control')for(const font of openingFonts)prefetchOpeningFont(import.meta.env.BASE_URL+'models/fonts/'+font);
+  return()=>{cancelOpeningPrefetch();if(fast)cancelOpeningFonts();};
  },[enabled,entrance]);
  // Wait until editorial paint has had time to complete. Only fetch the small, approved mobile opening GLB; no GPU/decoder work at the hero.
  useEffect(()=>{if(fullEntry||eager||innerWidth>=720)return;let idle=0,timer=0,closed=false;const connection=navigator.connection;const allowed=()=>openingPrefetchAllowed({search:location.search,hash:location.hash,reduced,reading:light,hidden:document.hidden,saveData:connection?.saveData,effectiveType:connection?.effectiveType,scroll:scrollY,viewport:innerHeight});const start=()=>{if(closed||!allowed())return;openingPrefetch(import.meta.env.BASE_URL+'models/facility/hangar-low.glb').then(()=>{if(seam&&!closed&&allowed()&&new URLSearchParams(location.search).get('hybrid-fonts')!=='control')for(const font of openingFonts)prefetchOpeningFont(import.meta.env.BASE_URL+'models/fonts/'+font);});};const schedule=()=>{if(typeof requestIdleCallback==='function')idle=requestIdleCallback(start,{timeout:1500});else start();};timer=setTimeout(schedule,idleOpeningDelay);const cancel=()=>{if(document.hidden||light||reduced||location.hash.startsWith('#research')||location.hash==='#work'){cancelOpeningPrefetch();cancelOpeningFonts();}};addEventListener('hashchange',cancel);document.addEventListener('visibilitychange',cancel);return()=>{closed=true;clearTimeout(timer);if(idle&&typeof cancelIdleCallback==='function')cancelIdleCallback(idle);removeEventListener('hashchange',cancel);document.removeEventListener('visibilitychange',cancel);cancelOpeningPrefetch();cancelOpeningFonts();};},[reduced,light,seam,fullEntry,eager]);
