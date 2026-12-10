@@ -13,13 +13,13 @@ import {bakeGlyphContact,sampleGlyphContact} from './r67/glyph-contact.js';
 import {createPalette,glyphMatrix,attachPalette} from './r67/gpu-benchmark.js';
 // One dynamic geometry per role; each glyph has a contiguous vertex range.
 // No draw call per letter. Immutable rest positions; only animate active card.
-export function createGlyphRig({font,lines,size,x,y,step,depth,bevel,color,role,finish='control',curved=false,gpu=false,contact=false,directedBody=false,ribbon=false,sculpted=false,cinematic=false,presence=false,natural=false,geometryFactory=(char,options)=>new TextGeometry(char,options)}){
+export function createGlyphRig({font,lines,size,x,y,step,depth,bevel,color,role,finish='control',curved=false,gpu=false,contact=false,directedBody=false,ribbon=false,sculpted=false,cinematic=false,presence=false,natural=false,artFinish=false,geometryFactory=(char,options)=>new TextGeometry(char,options)}){
  const gs=[],glyphs=[];let cursor=0;
  const advance=c=>(font.data.glyphs[c]?.ha??font.data.glyphs['?']?.ha??600)/font.data.resolution*size;
  for(const [lineIndex,line] of lines.entries()){
   let pen=x,prev='';for(const char of line){pen+=(font.data.kerning?.[prev+char]??0)/font.data.resolution*size;prev=char;
    if(char===' '){pen+=advance(char);continue;}
-   const g=geometryFactory(char,{font,size,depth:size*depth,curveSegments:natural?(role==='headline'?6:4):presence&&role==='headline'?4:2,bevelEnabled:bevel>0,bevelThickness:size*bevel,bevelSize:size*bevel,bevelSegments:1});
+   const g=geometryFactory(char,{font,size,depth:size*depth,curveSegments:natural?(role==='headline'?6:4):presence&&role==='headline'?4:2,bevelEnabled:bevel>0,bevelThickness:size*bevel,bevelSize:size*bevel,bevelSegments:artFinish?2:1});
    if(!g.attributes.position.count){g.dispose();pen+=advance(char);continue;}
    g.translate(pen,y-lineIndex*step-size*.72,0);g.computeBoundingBox();const center=g.boundingBox.getCenter(new THREE.Vector3());
    glyphs.push({char,start:cursor,count:g.attributes.position.count,center,bounds:g.boundingBox.clone(),line:lineIndex,width:g.boundingBox.max.x-g.boundingBox.min.x});cursor+=g.attributes.position.count;gs.push(g);pen+=advance(char);
@@ -29,7 +29,7 @@ export function createGlyphRig({font,lines,size,x,y,step,depth,bevel,color,role,
  for(const g of glyphs){const r=lineRanges.get(g.line);g.rank=(g.center.x-r.min)/Math.max(.001,r.max-r.min);}
  const geometry=mergeGeometries(gs,false);for(const g of gs)g.dispose();if(!geometry)throw Error('glyph merge failed');
  const pos=geometry.attributes.position;pos.setUsage(THREE.DynamicDrawUsage);const rest=new Float32Array(pos.array);const normals=geometry.attributes.normal.array,colors=new Float32Array(normals.length),c=new THREE.Color(natural?0xffffff:color);
- for(let i=0;i<normals.length;i+=3){const shade=Math.abs(normals[i+2])>.94?1:Math.abs(normals[i+2])>.15?(natural?.86:.78):(natural?.70:.44);colors[i]=c.r*shade;colors[i+1]=c.g*shade;colors[i+2]=c.b*shade;}
+ for(let i=0;i<normals.length;i+=3){const nz=normals[i+2],shade=artFinish?(nz>.94?1:nz<-.94?.78:Math.abs(nz)>.15?.83:.66):Math.abs(nz)>.94?1:Math.abs(nz)>.15?(natural?.86:.78):(natural?.70:.44);colors[i]=c.r*shade;colors[i+1]=c.g*shade;colors[i+2]=c.b*shade;}
  geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));geometry.computeBoundingBox();
  const lit=finish!=='control',restNormals=lit?new Float32Array(normals):null;
  if(lit)geometry.attributes.normal.setUsage(THREE.DynamicDrawUsage);
