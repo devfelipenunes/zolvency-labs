@@ -13,13 +13,13 @@ import {bakeGlyphContact,sampleGlyphContact} from './r67/glyph-contact.js';
 import {createPalette,glyphMatrix,attachPalette} from './r67/gpu-benchmark.js';
 // One dynamic geometry per role; each glyph has a contiguous vertex range.
 // No draw call per letter. Immutable rest positions; only animate active card.
-export function createGlyphRig({font,lines,size,x,y,step,depth,bevel,color,role,finish='control',curved=false,gpu=false,contact=false,directedBody=false,ribbon=false,sculpted=false,cinematic=false,presence=false,geometryFactory=(char,options)=>new TextGeometry(char,options)}){
+export function createGlyphRig({font,lines,size,x,y,step,depth,bevel,color,role,finish='control',curved=false,gpu=false,contact=false,directedBody=false,ribbon=false,sculpted=false,cinematic=false,presence=false,natural=false,geometryFactory=(char,options)=>new TextGeometry(char,options)}){
  const gs=[],glyphs=[];let cursor=0;
  const advance=c=>(font.data.glyphs[c]?.ha??font.data.glyphs['?']?.ha??600)/font.data.resolution*size;
  for(const [lineIndex,line] of lines.entries()){
   let pen=x,prev='';for(const char of line){pen+=(font.data.kerning?.[prev+char]??0)/font.data.resolution*size;prev=char;
    if(char===' '){pen+=advance(char);continue;}
-   const g=geometryFactory(char,{font,size,depth:size*depth,curveSegments:presence&&role==='headline'?4:2,bevelEnabled:bevel>0,bevelThickness:size*bevel,bevelSize:size*bevel,bevelSegments:1});
+   const g=geometryFactory(char,{font,size,depth:size*depth,curveSegments:natural?(role==='headline'?6:4):presence&&role==='headline'?4:2,bevelEnabled:bevel>0,bevelThickness:size*bevel,bevelSize:size*bevel,bevelSegments:1});
    if(!g.attributes.position.count){g.dispose();pen+=advance(char);continue;}
    g.translate(pen,y-lineIndex*step-size*.72,0);g.computeBoundingBox();const center=g.boundingBox.getCenter(new THREE.Vector3());
    glyphs.push({char,start:cursor,count:g.attributes.position.count,center,bounds:g.boundingBox.clone(),line:lineIndex,width:g.boundingBox.max.x-g.boundingBox.min.x});cursor+=g.attributes.position.count;gs.push(g);pen+=advance(char);
@@ -28,12 +28,13 @@ export function createGlyphRig({font,lines,size,x,y,step,depth,bevel,color,role,
  const lineRanges=new Map();for(const g of glyphs){const r=lineRanges.get(g.line)??{min:Infinity,max:-Infinity};r.min=Math.min(r.min,g.center.x);r.max=Math.max(r.max,g.center.x);lineRanges.set(g.line,r);}
  for(const g of glyphs){const r=lineRanges.get(g.line);g.rank=(g.center.x-r.min)/Math.max(.001,r.max-r.min);}
  const geometry=mergeGeometries(gs,false);for(const g of gs)g.dispose();if(!geometry)throw Error('glyph merge failed');
- const pos=geometry.attributes.position;pos.setUsage(THREE.DynamicDrawUsage);const rest=new Float32Array(pos.array);const normals=geometry.attributes.normal.array,colors=new Float32Array(normals.length),c=new THREE.Color(color);
- for(let i=0;i<normals.length;i+=3){const shade=Math.abs(normals[i+2])>.94?1:Math.abs(normals[i+2])>.15?.78:.44;colors[i]=c.r*shade;colors[i+1]=c.g*shade;colors[i+2]=c.b*shade;}
+ const pos=geometry.attributes.position;pos.setUsage(THREE.DynamicDrawUsage);const rest=new Float32Array(pos.array);const normals=geometry.attributes.normal.array,colors=new Float32Array(normals.length),c=new THREE.Color(natural?0xffffff:color);
+ for(let i=0;i<normals.length;i+=3){const shade=Math.abs(normals[i+2])>.94?1:Math.abs(normals[i+2])>.15?(natural?.86:.78):(natural?.70:.44);colors[i]=c.r*shade;colors[i+1]=c.g*shade;colors[i+2]=c.b*shade;}
  geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));geometry.computeBoundingBox();
  const lit=finish!=='control',restNormals=lit?new Float32Array(normals):null;
  if(lit)geometry.attributes.normal.setUsage(THREE.DynamicDrawUsage);
  const material=lit?new THREE.MeshStandardMaterial({color:finish==='titanium'?0x899a98:finish==='green'?0x67bfa1:color,metalness:finish==='titanium'?.62:finish==='green'?.32:.06,roughness:finish==='titanium'?.38:.46,emissive:0x3b4642,emissiveIntensity:.32,depthTest:true,depthWrite:true}):new THREE.MeshBasicMaterial({vertexColors:true,depthTest:true,depthWrite:true,toneMapped:false});
+ if(natural&&lit)material.vertexColors=true;
  if(presence&&lit){material.color.setHex(role==='headline'?0xf3fff8:0xc8e6da);material.emissive.setHex(role==='headline'?0xc2dfd1:0x9bbcaf);material.emissiveIntensity=role==='headline'?.44:.38;material.roughness=.70;material.metalness=.02;material.toneMapped=false;}else if(cinematic&&lit){material.emissive.setHex(role==='body'?0x75978b:0x819a90);material.emissiveIntensity=role==='body'?.29:.24;material.roughness=.64;}
  const palette=gpu?createPalette(glyphs.length):null;if(palette){const index=new Float32Array(pos.count);for(const [i,g] of glyphs.entries())index.fill(i,g.start,g.start+g.count);geometry.setAttribute('glyphIndex',new THREE.BufferAttribute(index,1));attachPalette(material,palette);pos.setUsage(THREE.StaticDrawUsage);geometry.attributes.normal.setUsage(THREE.StaticDrawUsage);}
  const mesh=new THREE.Mesh(geometry,material);mesh.name=role;mesh.frustumCulled=false;

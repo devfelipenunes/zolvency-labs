@@ -1,0 +1,71 @@
+name: Sequence R6 combined qualification
+on:
+  push:
+    branches: ['ci/sequence-r6-integration']
+permissions:
+  contents: read
+concurrency:
+  group: sequence-r6-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run facility:stage
+      - run: node scripts/r135-quantum-variants.mjs && node scripts/r149-verify-derived.mjs
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sequence-r6-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+  compare:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390, 1280]
+        network: [local, limited]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: sequence-r6-dist
+          path: dist/
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/sequence-r6.mjs
+        env:
+          ENTRY_WIDTH: ${{ matrix.width }}
+          ENTRY_NETWORK: ${{ matrix.network }}
+      - run: node scripts/sequence-adaptive-loader.mjs
+        if: always() && matrix.network == 'local'
+        env:
+          ENTRY_WIDTH: ${{ matrix.width }}
+      - run: node scripts/sequence-integrated-return.mjs
+        if: always()
+        env:
+          ENTRY_WIDTH: ${{ matrix.width }}
+          ENTRY_NETWORK: ${{ matrix.network }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sequence-r6-${{ matrix.width }}-${{ matrix.network }}
+          path: artifacts/sequence-r6/
+          if-no-files-found: warn
+          retention-days: 14
