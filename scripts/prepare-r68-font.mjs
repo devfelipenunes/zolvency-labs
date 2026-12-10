@@ -3,7 +3,7 @@
 import {existsSync,readFileSync,mkdirSync,copyFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 const dir='public/models/fonts',rev='5026800714d07231937d92eb4cceabf06e05d74e';
-const files=['space-grotesk-400.typeface.json','space-grotesk-600.typeface.json','OFL.txt'];
+const files=['space-grotesk-400.typeface.json','space-grotesk-600.typeface.json','OFL.txt','space-grotesk-variable.ttf'];
 const ready=()=>files.every(n=>existsSync(dir+'/'+n))&&files.slice(0,2).every(n=>JSON.parse(readFileSync(dir+'/'+n)).sourceRevision===rev);
 if(!ready()){
  if(process.env.FACILITY_OFFLINE==='1')throw Error('Space Grotesk atlas not staged; run npm run type:prepare online once');
