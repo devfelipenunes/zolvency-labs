@@ -2,6 +2,8 @@ name: R21-R30 paired sequence performance
 on:
   push:
     branches: ['review/performance-r21-r30']
+  pull_request:
+    branches: ['ci/sequence-r6-integration']
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,6 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    if: github.event_name != 'pull_request' || github.head_ref == 'review/performance-r21-r30'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -35,12 +38,16 @@ jobs:
   paired:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        width: [390, 1280]
-        network: [local, limited]
+        include:
+          - {width: 390, network: local, dpr: 1}
+          - {width: 390, network: limited, dpr: 1}
+          - {width: 1280, network: local, dpr: 1}
+          - {width: 1280, network: limited, dpr: 1}
+          - {width: 390, network: local, dpr: 2}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -59,11 +66,12 @@ jobs:
         env:
           ENTRY_WIDTH: ${{ matrix.width }}
           ENTRY_NETWORK: ${{ matrix.network }}
+          ENTRY_DPR: ${{ matrix.dpr }}
           CLOSEOUT_ROUND: performance
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: perf-paired-${{ matrix.width }}-${{ matrix.network }}
+          name: perf-paired-${{ matrix.width }}-${{ matrix.network }}-dpr${{ matrix.dpr }}
           path: artifacts/sequence-closeout/performance/
           if-no-files-found: error
           retention-days: 14

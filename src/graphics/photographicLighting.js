@@ -1,3 +1,4 @@
+import {practicalGain} from './surfaceQuality.js';
 import * as THREE from 'three';
 import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import {ramp} from './facilityCamera.js';
@@ -35,7 +36,7 @@ export function activePracticals(p){
 }
 const edges=[0,1,...practicals.flatMap(s=>[Math.max(0,s.center-s.width),Math.min(1,s.center+s.width)])].sort((a,b)=>a-b);
 export const practicalSlots=Math.max(...edges.map(p=>activePracticals(p).length),...edges.slice(1).map((p,i)=>activePracticals((p+edges[i])/2).length));
-export function createPhotography(scene,{pooled=true,extended=false,noir=false,reactor=false,review=false,subject=false,refined=false,mobile=()=>false}={}){
+export function createPhotography(scene,{pooled=true,extended=false,noir=false,reactor=false,review=false,subject=false,refined=false,mobile=()=>false,surfaceQuality=false}={}){
  RectAreaLightUniformsLib.init();
  const lights=Array.from({length:pooled?practicalSlots:practicals.length},(_,i)=>{const l=new THREE.RectAreaLight(0xffffff,0,1,1);l.name='practical-slot-'+i;scene.add(l);return {l,s:null};});
  const rim=new THREE.SpotLight(0xe9c28c,0,12,Math.PI/5,.65,2);rim.position.set(7.3,6.7,-10);rim.target.position.set(4.7,2.4,-8.6);if(reactor){rim.position.set(25.5,12,-4);rim.target.position.set(30,9,0);}scene.add(rim,rim.target);
@@ -43,6 +44,7 @@ export function createPhotography(scene,{pooled=true,extended=false,noir=false,r
  return {slots:lights.length,update(p){
   if(pooled){const active=activePracticals(p);for(const [i,slot] of lights.entries()){const a=active[i];if(a)configure(slot,a.s,a.intensity);else slot.l.intensity=0;}}
   else for(const [i,slot] of lights.entries()){const s=practicals[i],d=Math.abs(p-s.center);configure(slot,s,s.power*(1-ramp(d,0,s.width)));}
+  if(surfaceQuality)for(const slot of lights)if(slot.s)slot.l.intensity*=practicalGain(slot.s.name);
   if(refined)for(const slot of lights)if(slot.s)slot.l.intensity*=subjectPractical(slot.s.name,p,mobile());
   if(subject)for(const slot of lights)if(slot.s?.name==='operations-ceiling')slot.l.intensity*=opsPracticalMultiplier(p,subject);
   rim.intensity=(noir?35:55)*(1-ramp(Math.abs(p-.935),.02,.12));return photographicLook(p);
