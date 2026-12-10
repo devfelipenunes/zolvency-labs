@@ -223,7 +223,7 @@ jobs:
       fail-fast: false
       matrix:
         width: ['320', '390', '1440']
-        variant: [control, candidate]
+        variant: [control, candidate, natural]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
